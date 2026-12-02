@@ -15,3 +15,4 @@ from app.models.homepage_locations_settings import (
     HomepageLocationsSettings,
 )
 from app.models.homepage_faq import HomepageFaq
+from app.models.about_page import AboutPage

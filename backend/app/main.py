@@ -45,6 +45,12 @@ from app.api import (
     public_homepage_faq,
 )
 
+from app.api import (
+    admin_about_page,
+    public_about_page,
+)
+
+
 app = FastAPI(
     title="Avail Aesthetics MD API",
     version="1.0.0",
@@ -147,5 +153,20 @@ app.include_router(
 
 app.include_router(
     public_homepage_faq.router,
+    prefix="/api/v1",
+)
+
+
+# =====================================
+# ABOUT US CMS ROUTES
+# =====================================
+
+app.include_router(
+    admin_about_page.router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    public_about_page.router,
     prefix="/api/v1",
 )

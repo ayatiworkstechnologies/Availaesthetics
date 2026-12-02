@@ -113,7 +113,8 @@ async function DashboardContent() {
     );
   }
 
-  const admin: Admin = await adminResponse.json();
+  const admin: Admin =
+    await adminResponse.json();
 
   const summary: Summary =
     await summaryResponse.json();
@@ -239,7 +240,7 @@ async function DashboardContent() {
         </section>
 
         {/* =====================================
-            GLOBAL HOMEPAGE CMS - NEW
+            GLOBAL HOMEPAGE CMS
         ===================================== */}
 
         <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
@@ -257,9 +258,8 @@ async function DashboardContent() {
               </p>
             </div>
 
-
-
             <div className="flex flex-wrap items-center gap-3">
+
               {/* Homepage Hero CMS */}
               <Link
                 href="/admin/homepage/hero"
@@ -275,6 +275,7 @@ async function DashboardContent() {
               >
                 Manage Categories →
               </Link>
+
               {/* Homepage Signature Aesthetics CMS */}
               <Link
                 href="/admin/homepage/signature"
@@ -282,6 +283,7 @@ async function DashboardContent() {
               >
                 Manage Signature Aesthetics →
               </Link>
+
               {/* Homepage Why Avail CMS */}
               <Link
                 href="/admin/homepage/why-avail"
@@ -289,23 +291,66 @@ async function DashboardContent() {
               >
                 Manage Why Avail →
               </Link>
-              {/* Homepage Location CMS */}
+
+              {/* Homepage Our Locations CMS */}
               <Link
                 href="/admin/homepage/locations"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
               >
                 Manage Our Locations →
               </Link>
-              {/* Homepage Location CMS */}
+
+              {/* Homepage FAQ CMS */}
               <Link
                 href="/admin/homepage/faq"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
               >
                 Manage Homepage FAQs
               </Link>
+
             </div>
 
+          </div>
+        </section>
 
+        {/* =====================================
+            GLOBAL ABOUT US CMS - NEW
+        ===================================== */}
+
+        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
+                Global Website Content
+              </p>
+
+              <h2 className="text-xl font-semibold text-stone-900">
+                About Us CMS
+              </h2>
+
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
+                Manage the About Us hero banner,
+                Our Story, Our Mission, featured
+                clinic and Google Map, and SEO
+                settings. Save drafts and publish
+                approved content to the website.
+              </p>
+            </div>
+
+            <Link
+              href="/admin/about-page"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
+            >
+              Manage About Us CMS
+
+              <span
+                aria-hidden="true"
+                className="ml-2"
+              >
+                &rarr;
+              </span>
+            </Link>
 
           </div>
         </section>
