@@ -39,3 +39,30 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+# =====================================
+# FastAPI / Python
+# =====================================
+
+# Virtual environments
+backend/.venv/
+backend/venv/
+
+# Python cache
+backend/**/__pycache__/
+backend/**/*.py[cod]
+
+# Pytest cache
+backend/.pytest_cache/
+
+# Coverage reports
+backend/.coverage
+backend/htmlcov/
+
+# Local databases and logs
+backend/*.log
+backend/*.db
+backend/*.sqlite3
+# Root-level pytest cache
+/.pytest_cache/
