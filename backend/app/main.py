@@ -51,6 +51,11 @@ from app.api import (
 )
 
 
+from app.api import admin_membership_page
+from app.api import public_membership_page
+
+
+
 app = FastAPI(
     title="Avail Aesthetics MD API",
     version="1.0.0",
@@ -168,5 +173,20 @@ app.include_router(
 
 app.include_router(
     public_about_page.router,
+    prefix="/api/v1",
+)
+
+
+# ==========================================
+# MEMBERSHIP PAGE CMS
+# ==========================================
+
+app.include_router(
+    admin_membership_page.router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    public_membership_page.router,
     prefix="/api/v1",
 )

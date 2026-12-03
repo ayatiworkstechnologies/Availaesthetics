@@ -355,6 +355,52 @@ async function DashboardContent() {
           </div>
         </section>
 
+
+        {/* ======================================
+    MEMBERSHIP PAGE CMS
+====================================== */}
+
+        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
+                Global Website Content
+              </p>
+
+              <h2 className="text-xl font-semibold text-stone-900">
+                Membership Page CMS
+              </h2>
+
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
+                Manage the Membership hero banner,
+                AesthetIX membership plans, pricing,
+                benefits, How It Works steps, FAQs,
+                and SEO settings. Save drafts and
+                publish approved content to the website.
+              </p>
+            </div>
+
+            <Link
+              href="/admin/membership-page"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
+            >
+              Manage Membership CMS
+
+              <span
+                aria-hidden="true"
+                className="ml-2"
+              >
+                &rarr;
+              </span>
+            </Link>
+
+          </div>
+        </section>
+
+
+
+
       </div>
     </main>
   );

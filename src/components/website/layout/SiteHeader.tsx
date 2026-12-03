@@ -33,7 +33,7 @@ const navigation: NavigationItem[] = [
     { label: "WELLNESS", menu: "wellness" },
     { label: "CONCERNS", href: null },
     { label: "ABOUT", href: "/about-us" },
-    { label: "MEMBERSHIP", href: null },
+    { label: "MEMBERSHIP", href: "/membership" },
     { label: "LOCATIONS", menu: "locations" },
 ];
 
