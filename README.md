@@ -35,3 +35,16 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 "# Availaesthetics" 
+# Media storage deployment notes
+
+Uploaded Media Library files are stored outside `public/` in the directory configured by
+`MEDIA_STORAGE_DIR` (default: `backend/storage/media`). Production deployments must mount
+that directory on persistent storage, include it in backups alongside the MariaDB database,
+and restore the database and media volume as one consistent set. Uploaded files are runtime
+data and must not be committed to Git.
+
+The application accepts JPEG, PNG and WebP images up to `MEDIA_MAX_UPLOAD_MB` (10 MiB by
+default). Reverse proxies and hosting platforms must use an upload/body limit of at least
+11 MiB so multipart overhead can reach the application. Public delivery is authorized from
+published CMS references; do not expose the storage directory as an unrestricted static mount.
+

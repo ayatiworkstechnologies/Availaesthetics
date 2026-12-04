@@ -54,6 +54,8 @@ from app.api import (
 from app.api import admin_membership_page
 from app.api import public_membership_page
 
+from app.api import admin_media
+from app.api import public_media
 
 
 app = FastAPI(
@@ -190,3 +192,13 @@ app.include_router(
     public_membership_page.router,
     prefix="/api/v1",
 )
+# ==========================================
+# MEDIA LIBRARY CMS
+# ==========================================
+
+app.include_router(
+    admin_media.router,
+    prefix="/api/v1",
+)
+
+app.include_router(public_media.router)

@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import MediaField from "@/components/admin/media/MediaField";
 
 // =====================================
 // TYPES
@@ -543,6 +544,22 @@ export default function HeroEditorForm({
           <div className="grid gap-6 md:grid-cols-2">
 
             <div>
+              <MediaField
+                label="Desktop hero image"
+                value={values.imageSrc || null}
+                onChange={(value, media) => {
+                  updateField("imageSrc", value ?? "");
+                  if (media?.alt_text) updateField("imageAlt", media.alt_text);
+                }}
+              />
+
+              <MediaField
+                label="Mobile hero image"
+                value={values.mobileImageSrc || null}
+                optional
+                onChange={(value) => updateField("mobileImageSrc", value ?? "")}
+              />
+
               <label
                 htmlFor="hero-desktop-image"
                 className={labelClass}

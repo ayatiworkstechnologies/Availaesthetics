@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import MediaField from "@/components/admin/media/MediaField";
 
 type CategoryCard = {
   id: string;
@@ -663,6 +664,16 @@ export default function CategoriesEditor({
                       className="w-full rounded-lg border border-stone-300 p-3 text-sm"
                     />
                   </EditorField>
+
+                  <MediaField
+                    label="Category image"
+                    value={card.imageSrc}
+                    optional
+                    onChange={(value, media) => {
+                      updateCard(card.id, "imageSrc", value ?? "");
+                      if (media?.alt_text) updateCard(card.id, "imageAlt", media.alt_text);
+                    }}
+                  />
 
                   <EditorField label="Image Path">
                     <input

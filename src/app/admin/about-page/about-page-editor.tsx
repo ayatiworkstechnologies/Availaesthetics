@@ -23,6 +23,7 @@ import {
   HeartHandshake,
   ExternalLink,
 } from "lucide-react";
+import MediaField from "@/components/admin/media/MediaField";
 
 // ======================================
 // TYPES
@@ -903,6 +904,12 @@ export default function AboutPageEditor() {
             }
           />
 
+          <MediaField
+            label="Hero image"
+            value={content.hero.imageSrc}
+            onChange={(value, media) => updateContent((current) => ({ ...current, hero: { ...current.hero, imageSrc: value, imageAlt: media?.alt_text || current.hero.imageAlt } }))}
+          />
+
           <TextField
             label="Hero Image Path"
             value={
@@ -997,6 +1004,12 @@ export default function AboutPageEditor() {
             ),
           )}
 
+          <MediaField
+            label="Our Story image"
+            value={content.story.imageSrc}
+            onChange={(value, media) => updateContent((current) => ({ ...current, story: { ...current.story, imageSrc: value, imageAlt: media?.alt_text || current.story.imageAlt } }))}
+          />
+
           <TextField
             label="Story Image Path"
             value={
@@ -1074,6 +1087,12 @@ export default function AboutPageEditor() {
               />
             ),
           )}
+
+          <MediaField
+            label="Our Mission image"
+            value={content.mission.imageSrc}
+            onChange={(value, media) => updateContent((current) => ({ ...current, mission: { ...current.mission, imageSrc: value, imageAlt: media?.alt_text || current.mission.imageAlt } }))}
+          />
 
           <TextField
             label="Physician Image Path"
@@ -1253,6 +1272,13 @@ export default function AboutPageEditor() {
                 },
               }))
             }
+          />
+
+          <MediaField
+            label="Social sharing image"
+            value={content.seo.socialImageSrc}
+            optional
+            onChange={(value) => updateContent((current) => ({ ...current, seo: { ...current.seo, socialImageSrc: value } }))}
           />
 
           <TextField

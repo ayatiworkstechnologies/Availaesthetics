@@ -7,6 +7,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import MediaField from "@/components/admin/media/MediaField";
 
 type FeatureStatus = boolean | null;
 
@@ -547,6 +548,15 @@ export default function WhyAvailEditor({
 
             <div className="mt-5 grid gap-5 md:grid-cols-2">
               <div className="space-y-4">
+                <MediaField
+                  label="Profile image"
+                  value={content.imageSrc}
+                  optional
+                  onChange={(value, media) => {
+                    updateContent("imageSrc", value);
+                    if (media?.alt_text) updateContent("imageAlt", media.alt_text);
+                  }}
+                />
                 <div>
                   <label
                     htmlFor="profile-src"
@@ -635,6 +645,15 @@ export default function WhyAvailEditor({
 
             <div className="mt-5 grid gap-5 md:grid-cols-2">
               <div className="space-y-4">
+                <MediaField
+                  label="Comparison logo"
+                  value={content.logoSrc}
+                  optional
+                  onChange={(value, media) => {
+                    updateContent("logoSrc", value);
+                    if (media?.alt_text) updateContent("logoAlt", media.alt_text);
+                  }}
+                />
                 <div>
                   <label
                     htmlFor="logo-src"

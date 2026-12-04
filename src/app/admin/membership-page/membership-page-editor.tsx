@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import Link from "next/link";
+import MediaField from "@/components/admin/media/MediaField";
 
 import {
   AlertCircle,
@@ -619,7 +620,8 @@ export default function MembershipPageEditor() {
   );
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   // ========================================
@@ -1084,6 +1086,18 @@ export default function MembershipPageEditor() {
                 }
               />
 
+              <MediaField
+                label="Desktop hero image"
+                value={content.hero.desktopImageSrc}
+                onChange={(value, media) => update((old) => ({ ...old, hero: { ...old.hero, desktopImageSrc: value, imageAlt: media?.alt_text || old.hero.imageAlt } }))}
+              />
+
+              <MediaField
+                label="Mobile hero image"
+                value={content.hero.mobileImageSrc}
+                onChange={(value) => update((old) => ({ ...old, hero: { ...old.hero, mobileImageSrc: value } }))}
+              />
+
               <Field
                 label="Desktop image path"
                 value={
@@ -1416,6 +1430,18 @@ export default function MembershipPageEditor() {
                 />
               </div>
 
+              <MediaField
+                label="How It Works desktop image"
+                value={content.howItWorks.desktopImageSrc}
+                onChange={(value) => update((old) => ({ ...old, howItWorks: { ...old.howItWorks, desktopImageSrc: value } }))}
+              />
+
+              <MediaField
+                label="How It Works mobile image"
+                value={content.howItWorks.mobileImageSrc}
+                onChange={(value) => update((old) => ({ ...old, howItWorks: { ...old.howItWorks, mobileImageSrc: value } }))}
+              />
+
               <Field
                 label="Desktop background path"
                 value={
@@ -1685,6 +1711,13 @@ export default function MembershipPageEditor() {
                     },
                   }))
                 }
+              />
+
+              <MediaField
+                label="Social sharing image"
+                value={content.seo.socialImageSrc}
+                optional
+                onChange={(value) => update((old) => ({ ...old, seo: { ...old.seo, socialImageSrc: value } }))}
               />
 
               <Field

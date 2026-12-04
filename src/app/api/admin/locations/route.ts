@@ -3,6 +3,48 @@ import { NextRequest, NextResponse } from "next/server";
 
 const COOKIE_NAME = "avail_admin_session";
 
+export async function GET(request: NextRequest) {
+  const sessionToken = request.cookies.get(COOKIE_NAME)?.value;
+
+  if (!sessionToken) {
+    return NextResponse.json(
+      { detail: "Authentication required" },
+      { status: 401 }
+    );
+  }
+
+  const apiUrl = process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
+
+  try {
+    const backendResponse = await fetch(
+      `${apiUrl.replace(/\/+$/, "")}/api/v1/admin/locations`,
+      {
+        headers: {
+          Accept: "application/json",
+          Cookie: `${COOKIE_NAME}=${encodeURIComponent(sessionToken)}`,
+        },
+        cache: "no-store",
+        redirect: "manual",
+      }
+    );
+
+    const body = await backendResponse.arrayBuffer();
+
+    return new NextResponse(body, {
+      status: backendResponse.status,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Type": backendResponse.headers.get("content-type") ?? "application/json",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { detail: "Backend service unavailable" },
+      { status: 502 }
+    );
+  }
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
 

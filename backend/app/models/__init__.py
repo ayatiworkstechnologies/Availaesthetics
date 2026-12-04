@@ -17,3 +17,4 @@ from app.models.homepage_locations_settings import (
 from app.models.homepage_faq import HomepageFaq
 from app.models.about_page import AboutPage
 from app.models.membership_page import MembershipPage
+from app.models.media_asset import MediaAsset

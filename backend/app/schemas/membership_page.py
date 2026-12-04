@@ -35,16 +35,24 @@ def validate_image_path(
     if value is None:
         return None
 
+    is_media_reference = (
+        value.startswith("/api/media/")
+        and value.removeprefix("/api/media/").isdigit()
+        and not value.endswith("/0")
+    )
+
     if (
         not value.startswith("/avail/")
-        or value.startswith("//")
+        and not is_media_reference
+    ) or (
+        value.startswith("//")
         or ".." in value
         or "\\" in value
         or "?" in value
         or "#" in value
     ):
         raise ValueError(
-            "Image must use a valid local /avail/ path."
+            "Image must use a valid /avail/ or Media Library path."
         )
 
     return value

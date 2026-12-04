@@ -2,6 +2,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import Link from "next/link";
 import LogoutButton from "./logout-button";
 
@@ -30,6 +31,11 @@ type Summary = {
 // =====================================
 
 async function DashboardContent() {
+  // This authenticated subtree depends on the current request and on
+  // session-expiry time checks. Keep that work out of prerendering while
+  // the surrounding Suspense boundary provides the static shell.
+  await connection();
+
   // ---------------------------------
   // 1. Read admin session cookie
   // ---------------------------------
@@ -236,6 +242,30 @@ async function DashboardContent() {
               </span>
             </Link>
 
+          </div>
+        </section>
+
+        {/* Media Library Management */}
+
+        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
+                Shared Website Assets
+              </p>
+              <h2 className="text-xl font-semibold text-stone-900">
+                Media Library
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
+                Upload, organize, preview and reuse approved website images.
+              </p>
+            </div>
+            <Link
+              href="/admin/media"
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#0B253B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#163B55]"
+            >
+              Open Media Library <span aria-hidden="true" className="ml-2">&rarr;</span>
+            </Link>
           </div>
         </section>
 
