@@ -13,6 +13,9 @@ from app.models.homepage_hero import HomepageHero
 from app.models.homepage_signature import HomepageSignature
 from app.models.homepage_why_avail import HomepageWhyAvail
 from app.models.membership_page import MembershipPage
+from app.models.blog_author import BlogAuthor
+from app.models.blog_page_settings import BlogPageSettings
+from app.models.blog_post import BlogPost
 
 
 MEDIA_REFERENCE_PATTERN = re.compile(r"^/api/media/([1-9]\d*)$")
@@ -77,6 +80,32 @@ def _references(module: str, content: dict[str, Any]) -> Iterable[tuple[str, Any
         yield "howItWorks.desktopImageSrc", _value(content, "howItWorks", "desktopImageSrc")
         yield "howItWorks.mobileImageSrc", _value(content, "howItWorks", "mobileImageSrc")
         yield "seo.socialImageSrc", _value(content, "seo", "socialImageSrc")
+    elif module == "blogs.settings":
+        yield "desktop_hero_image", content.get("desktop_hero_image")
+        yield "mobile_hero_image", content.get("mobile_hero_image")
+        yield "social_image", content.get("social_image")
+
+
+def _blog_post_references(content: dict[str, Any]) -> Iterable[tuple[str, Any]]:
+    yield "cover_image", content.get("cover_image")
+    yield "social_image", content.get("social_image")
+    yield "author.profile_image", _value(content, "author", "profile_image")
+
+    article = content.get("article_content")
+    if not isinstance(article, dict):
+        return
+    stack: list[tuple[str, dict[str, Any]]] = [("article_content", article)]
+    while stack:
+        path, node = stack.pop()
+        if node.get("type") == "image":
+            attrs = node.get("attrs")
+            if isinstance(attrs, dict):
+                yield f"{path}.attrs.src", attrs.get("src")
+        children = node.get("content")
+        if isinstance(children, list):
+            for index, child in enumerate(children):
+                if isinstance(child, dict):
+                    stack.append((f"{path}.content[{index}]", child))
 
 
 MODEL_MODULES = (
@@ -86,6 +115,7 @@ MODEL_MODULES = (
     (HomepageWhyAvail, "homepage.why_avail"),
     (AboutPage, "about"),
     (MembershipPage, "membership"),
+    (BlogPageSettings, "blogs.settings"),
 )
 
 
@@ -100,6 +130,21 @@ def find_media_usage(db: Session, media_id: int) -> list[MediaUsage]:
                 for field, value in _references(module, content):
                     if parse_media_reference(value) == media_id:
                         usages.append(MediaUsage(module, record.id, field, reference_type))
+
+    for author in db.scalars(select(BlogAuthor)).all():
+        if author.profile_image_id == media_id:
+            usages.append(MediaUsage("blogs.author", author.id, "profile_image_id", "draft"))
+
+    for post in db.scalars(select(BlogPost)).all():
+        for reference_type in ("draft", "published"):
+            if reference_type == "published" and post.status != "published":
+                continue
+            content = getattr(post, f"{reference_type}_content", None)
+            if not isinstance(content, dict):
+                continue
+            for field, value in _blog_post_references(content):
+                if parse_media_reference(value) == media_id:
+                    usages.append(MediaUsage("blogs.post", post.id, field, reference_type))
     return usages
 
 

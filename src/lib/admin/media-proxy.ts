@@ -1,5 +1,6 @@
 
 import type { NextRequest } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 
 
 // ==========================================
@@ -377,6 +378,10 @@ export async function proxyMediaRequest(
 
   } catch (error) {
 
+    // Let request-time and Partial Prerendering control-flow signals reach
+    // Next.js. Treat only genuine upstream failures as proxy errors.
+    unstable_rethrow(error);
+
     if (error instanceof RequestTooLargeError) {
 
       return errorResponse(
@@ -387,7 +392,8 @@ export async function proxyMediaRequest(
     }
 
     console.error(
-      "Media Library proxy request failed."
+      "Media Library proxy request failed.",
+      error
     );
 
     return errorResponse(

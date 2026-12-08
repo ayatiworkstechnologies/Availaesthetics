@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/v1/media", tags=["Public Media"])
 @router.get("/{media_id}", response_class=FileResponse)
 def get_public_media(media_id: int, db: Session = Depends(get_db)):
     media = db.get(MediaAsset, media_id)
-    if media is None or not is_media_published(db, media_id):
+    if media is None or media.status != "active" or not is_media_published(db, media_id):
         raise HTTPException(status_code=404, detail="Media not found.")
     try:
         path = resolve_media_path(media.storage_key)

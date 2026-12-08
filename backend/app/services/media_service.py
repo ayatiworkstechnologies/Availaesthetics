@@ -361,10 +361,19 @@ def update_media_metadata(
     payload: MediaUpdateRequest,
 ) -> MediaAsset:
 
-    media = get_media(
-        db,
-        media_id,
-    )
+    if payload.status == "archived":
+        media = db.scalar(
+            select(MediaAsset)
+            .where(MediaAsset.id == media_id)
+            .with_for_update()
+        )
+        if media is None:
+            raise MediaNotFoundError("Media asset not found.")
+    else:
+        media = get_media(
+            db,
+            media_id,
+        )
 
     if media.status != "active" and payload.status != "active":
 

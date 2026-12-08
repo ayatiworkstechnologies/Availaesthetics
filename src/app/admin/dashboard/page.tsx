@@ -269,6 +269,18 @@ async function DashboardContent() {
           </div>
         </section>
 
+        {/* Blogs CMS */}
+        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">Global Website Content</p>
+              <h2 className="text-xl font-semibold text-stone-900">Blogs CMS</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">Manage article drafts, categories, authors, shared Blog page settings, publication and comment moderation.</p>
+            </div>
+            <Link href="/admin/blogs" className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#0B253B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#163B55]">Manage Blogs CMS <span aria-hidden="true" className="ml-2">&rarr;</span></Link>
+          </div>
+        </section>
+
         {/* =====================================
             GLOBAL HOMEPAGE CMS
         ===================================== */}
