@@ -34,6 +34,7 @@ const navigation: NavigationItem[] = [
     { label: "CONCERNS", href: null },
     { label: "ABOUT", href: "/about-us" },
     { label: "MEMBERSHIP", href: "/membership" },
+    { label: "BLOGS", href: "/blog" },
     { label: "LOCATIONS", menu: "locations" },
 ];
 

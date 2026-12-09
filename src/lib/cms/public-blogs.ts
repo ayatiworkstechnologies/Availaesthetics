@@ -4,6 +4,7 @@ import type {
   PublicBlogArchive,
   PublicBlogCategorySummary,
   PublicBlogCommentList,
+  PublicBlogCard,
   PublicBlogDetail,
   PublicBlogListResponse,
   PublicBlogSettings,
@@ -11,6 +12,46 @@ import type {
 } from "./blog-types";
 
 const BLOG_PATH = "/api/v1/public/blogs";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+function isSafePublishedImage(value: unknown): value is string {
+  return typeof value === "string" && (
+    /^\/api\/media\/[1-9]\d*$/.test(value) ||
+    /^\/avail\/(?!.*(?:^|\/)\.\.?(?:\/|$))[^?#\\%]+$/.test(value)
+  );
+}
+
+function isPublicBlogCard(value: unknown): value is PublicBlogCard {
+  if (!isRecord(value) || !isRecord(value.category) || !isRecord(value.author)) return false;
+  return (
+    typeof value.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.slug) &&
+    typeof value.title === "string" && Boolean(value.title.trim()) &&
+    typeof value.short_description === "string" && Boolean(value.short_description.trim()) &&
+    isSafePublishedImage(value.cover_image) &&
+    typeof value.cover_image_alt === "string" && Boolean(value.cover_image_alt.trim()) &&
+    typeof value.is_featured === "boolean" &&
+    typeof value.published_at === "string" && !Number.isNaN(Date.parse(value.published_at)) &&
+    typeof value.approved_comment_count === "number" && Number.isInteger(value.approved_comment_count) && value.approved_comment_count >= 0 &&
+    typeof value.category.id === "number" && Number.isInteger(value.category.id) &&
+    typeof value.category.name === "string" && Boolean(value.category.name.trim()) &&
+    typeof value.category.slug === "string" &&
+    isNullableString(value.category.description) &&
+    typeof value.author.id === "number" && Number.isInteger(value.author.id) &&
+    typeof value.author.name === "string" && Boolean(value.author.name.trim()) &&
+    typeof value.author.slug === "string" &&
+    isNullableString(value.author.designation) &&
+    isNullableString(value.author.biography) &&
+    (value.author.profile_image === null || isSafePublishedImage(value.author.profile_image)) &&
+    isNullableString(value.author.profile_image_alt)
+  );
+}
 
 export class PublicBlogApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -53,6 +94,17 @@ export function getPublicBlogs(options: { page: number; category?: string; archi
     query.set("month", String(Number(month)));
   }
   return publicBlogFetch<PublicBlogListResponse>(`?${query}`);
+}
+
+export async function getFeaturedPublicBlogs(): Promise<PublicBlogCard[]> {
+  const response = await publicBlogFetch<unknown>("/featured");
+  if (!isRecord(response) || !Array.isArray(response.items) || response.items.length > 3) {
+    throw new Error("Invalid featured Blogs response");
+  }
+  if (!response.items.every(isPublicBlogCard)) {
+    throw new Error("Invalid featured Blog article");
+  }
+  return response.items;
 }
 
 export async function getPublicBlog(slug: string): Promise<PublicBlogDetail | null> {

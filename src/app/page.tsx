@@ -1,5 +1,6 @@
 
 import { Suspense } from "react";
+import { unstable_rethrow } from "next/navigation";
 
 import SiteHeader from "@/components/website/layout/SiteHeader";
 import SiteFooter from "@/components/website/layout/SiteFooter";
@@ -16,6 +17,9 @@ import BlogsSection from "@/components/website/home/BlogsSection";
 import {
   getPublicHomepageData,
 } from "@/lib/cms/public-homepage";
+import {
+  getFeaturedPublicBlogs,
+} from "@/lib/cms/public-blogs";
 
 // =====================================
 // PUBLISHED HOMEPAGE CMS SECTIONS
@@ -96,6 +100,43 @@ async function PublishedHomepageSections() {
 }
 
 // =====================================
+// PUBLISHED HOMEPAGE BLOGS
+// =====================================
+
+async function PublishedHomepageBlogs() {
+  let articles: Awaited<ReturnType<typeof getFeaturedPublicBlogs>>;
+
+  try {
+    articles = await getFeaturedPublicBlogs();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      "Homepage featured Blogs unavailable.",
+      error,
+    );
+    return null;
+  }
+
+  if (articles.length === 0) return null;
+
+  return (
+    <BlogsSection
+      blogs={articles.map((article, index) => ({
+        id: article.slug,
+        title: article.title,
+        excerpt: article.short_description,
+        imageSrc: article.cover_image,
+        imageAlt: article.cover_image_alt,
+        href: `/blog/${article.slug}`,
+        featured: article.is_featured,
+        status: "published" as const,
+        featuredOrder: index,
+      }))}
+    />
+  );
+}
+
+// =====================================
 // LOADING FALLBACK
 // =====================================
 
@@ -130,8 +171,10 @@ export default function HomePage() {
           <PublishedHomepageSections />
         </Suspense>
 
-        {/* 8. STATIC BLOGS */}
-        <BlogsSection />
+        {/* 8. PUBLISHED FEATURED BLOGS */}
+        <Suspense fallback={null}>
+          <PublishedHomepageBlogs />
+        </Suspense>
       </main>
 
       <SiteFooter homeHref="/" />

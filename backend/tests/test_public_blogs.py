@@ -18,7 +18,13 @@ def test_public_listing_detail_static_routes_and_comment_privacy():
         post = create_blog(
             db,
             BlogPostContent.model_validate(
-                valid_content(category.id, author.id, comments_enabled=True)
+                valid_content(
+                    category.id,
+                    author.id,
+                    comments_enabled=True,
+                    show_on_homepage=True,
+                    homepage_sort_order=1,
+                )
             ),
             admin.id,
         )
@@ -47,6 +53,12 @@ def test_public_listing_detail_static_routes_and_comment_privacy():
         assert listing.json()["total"] == 1
         assert client.get("/api/v1/public/blogs/categories").status_code == 200
         assert client.get("/api/v1/public/blogs/archives").status_code == 200
+        featured = client.get("/api/v1/public/blogs/featured")
+        assert featured.status_code == 200
+        assert len(featured.json()["items"]) == 1
+        assert featured.json()["items"][0]["slug"] == "safe-article"
+        assert featured.json()["items"][0]["is_featured"] is False
+        assert "draft_content" not in featured.text
         detail = client.get("/api/v1/public/blogs/safe-article")
         assert detail.status_code == 200
         assert "draft_content" not in detail.json()

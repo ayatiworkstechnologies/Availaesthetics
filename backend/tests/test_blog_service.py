@@ -166,6 +166,94 @@ def test_featured_badge_is_independent_from_homepage_visibility(blog_db):
     assert list_featured_blogs(db) == []
 
 
+def test_homepage_cards_follow_published_snapshot_and_lifecycle(blog_db):
+    db, admin, category, author = blog_db
+    created = create_blog(
+        db,
+        content(
+            category,
+            author,
+            title="Published homepage title",
+            show_on_homepage=True,
+            homepage_sort_order=1,
+        ),
+        admin.id,
+    )
+    publish_blog(db, created.id, 1, admin.id)
+    assert [item.title for item in list_featured_blogs(db)] == [
+        "Published homepage title"
+    ]
+
+    saved = save_blog_draft(
+        db,
+        created.id,
+        BlogPostDraftUpdate(
+            expected_draft_version=1,
+            content=content(
+                category,
+                author,
+                title="Draft-only homepage title",
+                show_on_homepage=True,
+                homepage_sort_order=1,
+            ),
+        ),
+        admin.id,
+    )
+    assert saved.draft_version == 2
+    assert [item.title for item in list_featured_blogs(db)] == [
+        "Published homepage title"
+    ]
+
+    publish_blog(db, created.id, 2, admin.id)
+    assert [item.title for item in list_featured_blogs(db)] == [
+        "Draft-only homepage title"
+    ]
+
+    save_blog_draft(
+        db,
+        created.id,
+        BlogPostDraftUpdate(
+            expected_draft_version=2,
+            content=content(
+                category,
+                author,
+                title="Hidden after republish",
+                show_on_homepage=False,
+                homepage_sort_order=None,
+            ),
+        ),
+        admin.id,
+    )
+    assert [item.title for item in list_featured_blogs(db)] == [
+        "Draft-only homepage title"
+    ]
+    publish_blog(db, created.id, 3, admin.id)
+    assert list_featured_blogs(db) == []
+
+    save_blog_draft(
+        db,
+        created.id,
+        BlogPostDraftUpdate(
+            expected_draft_version=3,
+            content=content(
+                category,
+                author,
+                title="Visible again",
+                show_on_homepage=True,
+                homepage_sort_order=1,
+            ),
+        ),
+        admin.id,
+    )
+    publish_blog(db, created.id, 4, admin.id)
+    assert len(list_featured_blogs(db)) == 1
+    unpublish_blog(db, created.id)
+    assert list_featured_blogs(db) == []
+    archive_blog(db, created.id)
+    assert restore_blog(db, created.id).status == "unpublished"
+    assert list_featured_blogs(db) == []
+
+
 def test_admin_filters_pagination_archives_and_adjacent_navigation(blog_db):
     db, admin, category, author = blog_db
     ids = []

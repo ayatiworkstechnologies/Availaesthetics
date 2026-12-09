@@ -92,7 +92,7 @@ export const footerGroups: FooterGroup[] = [
       },
       {
         label: "Blogs",
-        href: "#blogs",
+        href: "/blog",
       },
     ],
   },

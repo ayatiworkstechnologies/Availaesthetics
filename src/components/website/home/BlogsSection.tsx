@@ -14,10 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import {
-  homepageBlogs,
-  type HomepageBlog,
-} from "@/lib/cms/homepage-blogs-preview";
+import type { HomepageBlog } from "@/lib/cms/homepage-blogs-preview";
 
 type BlogEntry = HomepageBlog & {
   status?: "draft" | "published";
@@ -25,7 +22,7 @@ type BlogEntry = HomepageBlog & {
 };
 
 type BlogsSectionProps = {
-  blogs?: BlogEntry[];
+  blogs: BlogEntry[];
 };
 
 // -------------------------------------
@@ -76,6 +73,7 @@ function BlogCard({
             src={blog.imageSrc}
             alt={blog.imageAlt}
             fill
+            unoptimized
             sizes="(max-width: 639px) 90vw, (max-width: 1023px) 50vw, 33vw"
             className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.045] motion-reduce:transition-none"
           />
@@ -136,7 +134,7 @@ function BlogCard({
 // -------------------------------------
 
 export default function BlogsSection({
-  blogs = homepageBlogs,
+  blogs,
 }: BlogsSectionProps) {
 
   // FEATURED BLOG FILTER
@@ -144,11 +142,8 @@ export default function BlogsSection({
     return blogs
       .filter(
         (blog) =>
-          blog.featured === true &&
-          (
-            blog.status === undefined ||
-            blog.status === "published"
-          )
+          blog.status === undefined ||
+          blog.status === "published"
       )
       .sort((a, b) => {
         const orderA =
@@ -162,7 +157,8 @@ export default function BlogsSection({
   }, [blogs]);
 
   const total = featuredBlogs.length;
-  const canLoop = total > 1;
+  const [visibleCount, setVisibleCount] = useState(3);
+  const canLoop = total > visibleCount;
 
   // CAROUSEL REFS
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -181,7 +177,7 @@ export default function BlogsSection({
     canLoop ? total : 0
   );
   const [animate, setAnimate] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(1);
+  const activePosition = canLoop ? position : 0;
 
   // CREATE LOOPING SLIDES
   const slides = canLoop
@@ -453,10 +449,16 @@ export default function BlogsSection({
             <div
               ref={trackRef}
               onTransitionEnd={handleTransitionEnd}
-              className="flex items-stretch gap-2 will-change-transform lg:gap-[6px]"
+              className={`flex items-stretch gap-2 will-change-transform lg:gap-[6px] ${
+                total === 1
+                  ? "justify-center"
+                  : !canLoop && total < 3
+                    ? "lg:justify-center"
+                    : ""
+              }`}
               style={{
                 transform: `translate3d(-${
-                  position * step
+                  activePosition * step
                 }px, 0, 0)`,
 
                 transition: animate
@@ -470,8 +472,8 @@ export default function BlogsSection({
               {slides.map(
                 ({ blog, copyIndex }, index) => {
                   const accessible =
-                    index >= position &&
-                    index < position + visibleCount;
+                    index >= activePosition &&
+                    index < activePosition + visibleCount;
 
                   return (
                     <div
@@ -550,6 +552,15 @@ export default function BlogsSection({
               </div>
             </>
           )}
+        </div>
+
+        <div className="mt-5 text-center sm:mt-7">
+          <Link
+            href="/blog"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0B253B] px-7 py-2.5 text-[13px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#17405C] hover:shadow-[0_7px_16px_rgba(11,37,59,0.15)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#0B253B] motion-reduce:transform-none"
+          >
+            View All Blogs
+          </Link>
         </div>
       </div>
     </section>

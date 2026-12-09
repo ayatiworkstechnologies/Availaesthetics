@@ -12,6 +12,9 @@ import WhyAvailSection from "@/components/website/home/WhyAvailSection";
 import OurLocationsSection from "@/components/website/home/OurLocationsSection";
 import FaqSection from "@/components/website/home/FaqSection";
 import BlogsSection from "@/components/website/home/BlogsSection";
+import {
+  homepageBlogs,
+} from "@/lib/cms/homepage-blogs-preview";
 
 import {
   homepageHero,
@@ -125,7 +128,7 @@ export default function HomePreviewPage() {
         <FaqSection />
 
         {/* 8. STATIC BLOGS */}
-        <BlogsSection />
+        <BlogsSection blogs={homepageBlogs} />
 
       </main>
 
