@@ -17,7 +17,7 @@ function markedText(text: string, marks: BlogMark[] = []) {
   }, text);
 }
 
-function NodeView({ node }: { node: BlogContentNode }) {
+function NodeView({ node, showFaqHeading = true }: { node: BlogContentNode; showFaqHeading?: boolean }) {
   const children = node.content?.map((child, index) => <NodeView key={index} node={child} />);
   switch (node.type) {
     case "text": return <>{markedText(node.text ?? "", node.marks)}</>;
@@ -42,7 +42,7 @@ function NodeView({ node }: { node: BlogContentNode }) {
     case "tableCell": return <td className="border border-slate-200 p-3 align-top text-slate-700">{children}</td>;
     case "quickSummary": return <section className="my-8 rounded-xl border border-[#83DCE5]/60 bg-[#EFF8F8] p-5 sm:p-7"><h2 className="font-serif text-2xl font-normal text-[#0B253B]">Quick Summary</h2>{children}</section>;
     case "keyTakeaways": return <section className="my-8 rounded-xl border border-[#A7D8C9] bg-[#F1F8F5] p-5 sm:p-7"><h2 className="font-serif text-2xl font-normal text-[#0B253B]">Key Takeaways</h2>{children}</section>;
-    case "faq": return <section className="my-10"><h2 className="font-serif text-[1.8rem] font-normal text-[#0B253B] sm:text-[2.2rem]">Frequently Asked Questions</h2><div className="mt-5 space-y-4">{children}</div></section>;
+    case "faq": return <section className="my-10">{showFaqHeading && <h2 className="font-serif text-[1.8rem] font-normal text-[#0B253B] sm:text-[2.2rem]">Frequently Asked Questions</h2>}<div className={showFaqHeading ? "mt-5 space-y-4" : "space-y-4"}>{children}</div></section>;
     case "faqItem": return <article className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"><h3 className="font-serif text-xl font-normal text-[#0B253B]">{typeof node.attrs?.question === "string" ? node.attrs.question : "Question"}</h3>{children}</article>;
     case "doc": return <>{children}</>;
     default: return null;
@@ -51,5 +51,9 @@ function NodeView({ node }: { node: BlogContentNode }) {
 
 export default function BlogContentRenderer({ document }: { document: BlogContentNode }) {
   if (document.type !== "doc" || !Array.isArray(document.content)) return null;
-  return <div className="blog-content"><NodeView node={document} /></div>;
+  const firstFaqIndex = document.content.findIndex((node) => node.type === "faq");
+  return <div className="blog-content">{document.content.map((node, index) => {
+    const showFaqHeading = node.type !== "faq" || index === firstFaqIndex;
+    return <NodeView key={index} node={node} showFaqHeading={showFaqHeading} />;
+  })}</div>;
 }

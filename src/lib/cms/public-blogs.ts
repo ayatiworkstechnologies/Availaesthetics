@@ -8,7 +8,6 @@ import type {
   PublicBlogDetail,
   PublicBlogListResponse,
   PublicBlogSettings,
-  PublicRecentComment,
 } from "./blog-types";
 
 const BLOG_PATH = "/api/v1/public/blogs";
@@ -118,14 +117,12 @@ export async function getPublicBlog(slug: string): Promise<PublicBlogDetail | nu
 export async function getPublicBlogSidebar(): Promise<{
   categories: PublicBlogCategorySummary[];
   archives: PublicBlogArchive[];
-  recentComments: PublicRecentComment[];
 }> {
-  const [categories, archives, recentComments] = await Promise.all([
+  const [categories, archives] = await Promise.all([
     publicBlogFetch<{ items: PublicBlogCategorySummary[] }>("/categories"),
     publicBlogFetch<{ items: PublicBlogArchive[] }>("/archives"),
-    publicBlogFetch<{ items: PublicRecentComment[] }>("/recent-comments?limit=5"),
   ]);
-  return { categories: categories.items, archives: archives.items, recentComments: recentComments.items };
+  return { categories: categories.items, archives: archives.items };
 }
 
 export function getPublicBlogComments(slug: string): Promise<PublicBlogCommentList> {

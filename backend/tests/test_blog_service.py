@@ -327,6 +327,10 @@ def test_category_author_and_settings_management(blog_db):
         hero_image_alt="Avail Aesthetics blog banner",
         seo_title="Blogs | Avail Aesthetics MD",
         meta_description="Published educational articles from Avail Aesthetics MD.",
+        social_links=[
+            {"platform": "facebook", "url": "https://www.facebook.com/availaesthetics"},
+            {"platform": "linkedin", "url": "https://www.linkedin.com/company/availaesthetics"},
+        ],
     )
     saved = save_settings_draft(
         db,
@@ -337,8 +341,29 @@ def test_category_author_and_settings_management(blog_db):
     published = publish_settings(db, 1, admin.id)
     assert published.published_version == 1
     assert get_public_settings(db).page_heading == "Blogs"
+    assert [link.platform for link in get_public_settings(db).social_links] == [
+        "facebook",
+        "linkedin",
+    ]
     with pytest.raises(BlogConflictError):
         publish_settings(db, 1, admin.id)
+
+    with pytest.raises(ValidationError):
+        BlogPageSettingsContent(
+            **settings_content.model_dump(exclude={"social_links"}),
+            social_links=[
+                {"platform": "facebook", "url": "http://unsafe.example.com"},
+            ],
+        )
+
+    with pytest.raises(ValidationError):
+        BlogPageSettingsContent(
+            **settings_content.model_dump(exclude={"social_links"}),
+            social_links=[
+                {"platform": "x", "url": "https://x.com/avail"},
+                {"platform": "x", "url": "https://x.com/avail-again"},
+            ],
+        )
 
 
 def test_published_category_and_author_are_snapshot_safe(blog_db):

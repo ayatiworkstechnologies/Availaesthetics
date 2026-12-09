@@ -48,7 +48,7 @@ const SafeLink = Mark.create({
 function ToolButton({ label, active = false, disabled = false, onClick, children }: {
   label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode;
 }) {
-  return <button type="button" title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={onClick} className={`rounded-md border px-2.5 py-2 text-sm ${active ? "border-[#0B253B] bg-[#0B253B] text-white" : "border-slate-300 bg-white text-slate-700"} disabled:opacity-40`}>{children}</button>;
+  return <button type="button" title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={onClick} className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5963] ${active ? "border-[#0B253B] bg-[#0B253B] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-[#83DCE5] hover:bg-[#EFF8F8]"} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-300 disabled:opacity-100`}>{children}</button>;
 }
 
 export default function BlogRichTextEditor({ value, onChange }: { value: BlogDocument; onChange: (value: BlogDocument) => void }) {
@@ -96,20 +96,9 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
     if (!isSafeEditorLink(href)) return void window.alert("That link protocol is not allowed.");
     editor.chain().focus().setMark("link", { href }).run();
   };
-  const insertFaq = () => {
-    const question = window.prompt("FAQ question");
-    if (!question?.trim()) return;
-    editor.chain().focus().insertContent({ type: "faq", content: [{ type: "faqItem", attrs: { question: question.trim() }, content: [{ type: "paragraph", content: [{ type: "text", text: "Answer" }] }] }] }).run();
-  };
-  const editFaqQuestion = () => {
-    const current = String(editor.getAttributes("faqItem").question ?? "Question");
-    const question = window.prompt("FAQ question", current);
-    if (question?.trim()) editor.chain().focus().updateAttributes("faqItem", { question: question.trim() }).run();
-  };
-
   return (
     <div className="blog-editor overflow-hidden rounded-xl border border-slate-300 bg-white">
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 bg-slate-50 p-3">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/95 p-3 shadow-sm backdrop-blur">
         <ToolButton label="Paragraph" active={editor.isActive("paragraph")} onClick={() => editor.chain().focus().setParagraph().run()}>P</ToolButton>
         <ToolButton label="Heading 2" active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 size={17} /></ToolButton>
         <ToolButton label="Heading 3" active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 size={17} /></ToolButton>
@@ -125,10 +114,6 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
         <ToolButton label="Delete row" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteRow().run()}>− Row</ToolButton>
         <ToolButton label="Delete column" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteColumn().run()}>− Column</ToolButton>
         <ToolButton label="Delete table" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</ToolButton>
-        <ToolButton label="Quick Summary" onClick={() => editor.chain().focus().insertContent({ type: "quickSummary", content: [{ type: "paragraph", content: [{ type: "text", text: "Summary" }] }] }).run()}>Summary</ToolButton>
-        <ToolButton label="Key Takeaways" onClick={() => editor.chain().focus().insertContent({ type: "keyTakeaways", content: [{ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Takeaway" }] }] }] }] }).run()}>Takeaways</ToolButton>
-        <ToolButton label="FAQ" onClick={insertFaq}>FAQ</ToolButton>
-        <ToolButton label="Edit FAQ question" disabled={!editor.isActive("faqItem")} onClick={editFaqQuestion}>Edit question</ToolButton>
         <ToolButton label="Inline image" onClick={() => setPickerOpen(true)}><ImagePlus size={17} /></ToolButton>
         <ToolButton label="Undo" disabled={!editor.can().chain().focus().undo().run()} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={17} /></ToolButton>
         <ToolButton label="Redo" disabled={!editor.can().chain().focus().redo().run()} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={17} /></ToolButton>

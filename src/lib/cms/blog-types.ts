@@ -123,6 +123,19 @@ export type BlogPageSettingsContent = {
   seo_title: string;
   meta_description: string;
   social_image: string | null;
+  social_links: BlogSocialLink[];
+};
+
+export type BlogSocialPlatform =
+  | "facebook"
+  | "x"
+  | "pinterest"
+  | "linkedin"
+  | "telegram";
+
+export type BlogSocialLink = {
+  platform: BlogSocialPlatform;
+  url: string;
 };
 
 export type BlogPageSettingsResponse = {
