@@ -277,6 +277,25 @@ class BlogSchema(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class BlogSocialLink(BlogSchema):
+    logo: str = Field(min_length=1, max_length=500)
+    logo_alt: str = Field(min_length=1, max_length=255)
+    url: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("logo")
+    @classmethod
+    def logo_is_safe(cls, value: str) -> str:
+        return validate_local_image_path(value)
+
+    @field_validator("url")
+    @classmethod
+    def url_is_safe(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            raise ValueError("Social links must use an absolute HTTPS URL without credentials.")
+        return value
+
+
 class BlogPostContent(BlogSchema):
     title: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=1, max_length=200)
@@ -294,6 +313,7 @@ class BlogPostContent(BlogSchema):
     canonical_url: str | None = Field(default=None, max_length=2000)
     original_legacy_url: str | None = Field(default=None, max_length=2000)
     social_image: str | None = Field(default=None, max_length=500)
+    social_links: list[BlogSocialLink] = Field(default_factory=list, max_length=10)
     comments_enabled: bool = False
 
     @field_validator("slug")
@@ -414,6 +434,7 @@ class PublicBlogDetail(BaseModel):
     article_content: dict[str, Any]
     is_featured: bool
     comments_enabled: bool
+    social_links: list[BlogSocialLink] = Field(default_factory=list)
     seo: dict[str, Any]
     category: dict[str, Any]
     author: dict[str, Any]

@@ -27,6 +27,7 @@ export const EMPTY_BLOG_CONTENT: BlogPostContent = {
   canonical_url: null,
   original_legacy_url: null,
   social_image: null,
+  social_links: [],
   comments_enabled: false,
 };
 

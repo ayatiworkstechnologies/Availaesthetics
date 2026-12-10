@@ -97,8 +97,9 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
     editor.chain().focus().setMark("link", { href }).run();
   };
   return (
-    <div className="blog-editor overflow-hidden rounded-xl border border-slate-300 bg-white">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/95 p-3 shadow-sm backdrop-blur">
+    <div className="blog-editor rounded-xl border border-slate-300 bg-white">
+      <div className="sticky top-0 z-30 overflow-x-auto rounded-t-xl border-b border-slate-200 bg-slate-50/95 shadow-md backdrop-blur supports-[backdrop-filter]:bg-slate-50/90">
+        <div className="flex w-max min-w-full items-center gap-1.5 p-3">
         <ToolButton label="Paragraph" active={editor.isActive("paragraph")} onClick={() => editor.chain().focus().setParagraph().run()}>P</ToolButton>
         <ToolButton label="Heading 2" active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 size={17} /></ToolButton>
         <ToolButton label="Heading 3" active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}><Heading3 size={17} /></ToolButton>
@@ -117,6 +118,7 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
         <ToolButton label="Inline image" onClick={() => setPickerOpen(true)}><ImagePlus size={17} /></ToolButton>
         <ToolButton label="Undo" disabled={!editor.can().chain().focus().undo().run()} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={17} /></ToolButton>
         <ToolButton label="Redo" disabled={!editor.can().chain().focus().redo().run()} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={17} /></ToolButton>
+        </div>
       </div>
       <EditorContent editor={editor} />
       <MediaPicker

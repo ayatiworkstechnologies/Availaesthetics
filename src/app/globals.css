@@ -12,8 +12,9 @@
 .blog-editor .ProseMirror ol { margin: .75rem 0; list-style: decimal; padding-left: 1.75rem; }
 .blog-editor .ProseMirror blockquote { margin: 1rem 0; border-left: 4px solid #356b63; background: #f8fafc; padding: .5rem 1rem; }
 .blog-editor .ProseMirror table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-.blog-editor .ProseMirror th, .blog-editor .ProseMirror td { border: 1px solid #cbd5e1; padding: .65rem; vertical-align: top; }
+.blog-editor .ProseMirror th, .blog-editor .ProseMirror td { border: 1px solid #94a3b8; padding: .45rem .75rem; vertical-align: middle; }
 .blog-editor .ProseMirror th { background: #f1f5f9; }
+.blog-editor .ProseMirror th p, .blog-editor .ProseMirror td p { margin: 0; line-height: 1.5; }
 .blog-editor .ProseMirror img { max-height: 32rem; width: 100%; object-fit: contain; border-radius: .75rem; margin: 1rem 0; }
 .blog-editor .blog-callout, .blog-editor .blog-faq { margin: 1rem 0; border: 1px solid #bfdbfe; border-radius: .75rem; background: #eff6ff; padding: 1rem; }
 .blog-editor .blog-takeaways { border-color: #a7f3d0; background: #ecfdf5; }

@@ -33,6 +33,7 @@ export type BlogPostContent = {
   canonical_url: string | null;
   original_legacy_url: string | null;
   social_image: string | null;
+  social_links: BlogSocialLink[];
   comments_enabled: boolean;
 };
 
@@ -123,7 +124,6 @@ export type BlogPageSettingsContent = {
   seo_title: string;
   meta_description: string;
   social_image: string | null;
-  social_links: BlogSocialLink[];
 };
 
 export type BlogSocialPlatform =
@@ -134,7 +134,8 @@ export type BlogSocialPlatform =
   | "telegram";
 
 export type BlogSocialLink = {
-  platform: BlogSocialPlatform;
+  logo: string;
+  logo_alt: string;
   url: string;
 };
 
@@ -215,6 +216,7 @@ export type PublicBlogListResponse = {
 export type PublicBlogDetail = PublicBlogCard & {
   article_content: BlogDocument;
   comments_enabled: boolean;
+  social_links: BlogSocialLink[];
   seo: {
     title: string;
     description: string;

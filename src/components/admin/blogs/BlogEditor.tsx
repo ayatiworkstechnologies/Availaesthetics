@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import MediaField from "@/components/admin/media/MediaField";
 import BlogRichTextEditor from "./BlogRichTextEditor";
+import BlogSocialLinksEditor from "./BlogSocialLinksEditor";
 import BlogStatus from "./BlogStatus";
 import DeleteBlogDialog from "./DeleteBlogDialog";
 import type {
@@ -40,7 +41,7 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
       ];
       const [categoryData, authorData, post] = await Promise.all(requests);
       setCategories(categoryData.items); setAuthors(authorData.items);
-      if (post) { setRecord(post); setContent(post.draft_content); }
+      if (post) { setRecord(post); setContent({ ...post.draft_content, social_links: post.draft_content.social_links ?? [] }); }
       setDirty(false);
     } catch (error) { setNotice({ type: "error", text: error instanceof Error ? error.message : "Unable to load editor." }); }
     finally { setLoading(false); }
@@ -124,6 +125,7 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
       <label className="text-sm font-medium text-slate-700">Original legacy URL<input maxLength={2000} value={content.original_legacy_url ?? ""} onChange={(event) => update((current) => ({ ...current, original_legacy_url: event.target.value || null }))} className={fieldClass} /></label>
       <div className="md:col-span-2"><MediaField label="Social sharing image" value={content.social_image} optional scope="global" onChange={(value) => update((current) => ({ ...current, social_image: value }))} /></div>
     </div></section>
+    <BlogSocialLinksEditor value={content.social_links} onChange={(social_links) => update((current) => ({ ...current, social_links }))} />
     <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}><div><h3 className="font-semibold text-[#0B253B]">Publishing controls</h3><p className="mt-1 text-sm text-slate-500">Save first, then explicitly publish.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => void save()} className="rounded-lg border border-[#0B253B] px-5 py-2.5 text-sm font-semibold text-[#0B253B] disabled:opacity-50">{busy === "save" ? "Saving…" : "Save draft"}</button>{record && record.status !== "archived" && <button type="button" disabled={Boolean(busy) || dirty} onClick={() => void action("publish")} className="rounded-lg bg-[#0B253B] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === "publish" ? "Publishing…" : "Publish"}</button>}{record?.status === "published" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("unpublish")} className="rounded-lg border border-blue-300 px-4 py-2.5 text-sm font-semibold text-blue-700">Unpublish</button>}{record && record.status !== "archived" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("archive")} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Archive</button>}{record?.status === "archived" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("restore")} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Restore</button>}</div></section>
     {record?.status === "published" && record.published_slug && <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}><div><h3 className="font-semibold text-[#0B253B]">Published article</h3><p className="mt-1 text-sm text-slate-500">This opens the public snapshot, not the draft preview.</p></div><Link href={`/blog/${record.published_slug}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-cyan-300 px-4 py-2.5 text-sm font-semibold text-cyan-800">View published article</Link></section>}
     {record?.can_delete && <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4 border-red-200`}><div><h3 className="font-semibold text-red-800">Delete article</h3><p className="mt-1 text-sm text-slate-500">Only never-published drafts can be permanently deleted.</p></div><button type="button" disabled={Boolean(busy) || dirty} onClick={() => { setDeleteError(null); setDeleteOpen(true); }} className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">Delete article</button></section>}

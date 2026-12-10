@@ -108,6 +108,7 @@ def valid_content(category_id: int, author_id: int, slug: str = "safe-article", 
         "canonical_url": f"/blog/{slug}/",
         "original_legacy_url": None,
         "social_image": None,
+        "social_links": [],
         "comments_enabled": False,
     }
     value.update(changes)

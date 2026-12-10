@@ -166,6 +166,34 @@ def test_featured_badge_is_independent_from_homepage_visibility(blog_db):
     assert list_featured_blogs(db) == []
 
 
+def test_article_social_links_require_safe_logo_and_https_url(blog_db):
+    _db, _admin, category, author = blog_db
+    with pytest.raises(ValidationError):
+        content(
+            category,
+            author,
+            social_links=[
+                {
+                    "logo": "/api/media/1",
+                    "logo_alt": "Facebook",
+                    "url": "http://unsafe.example.com",
+                }
+            ],
+        )
+    with pytest.raises(ValidationError):
+        content(
+            category,
+            author,
+            social_links=[
+                {
+                    "logo": "https://unsafe.example.com/logo.png",
+                    "logo_alt": "Facebook",
+                    "url": "https://www.facebook.com/availaesthetics",
+                }
+            ],
+        )
+
+
 def test_homepage_cards_follow_published_snapshot_and_lifecycle(blog_db):
     db, admin, category, author = blog_db
     created = create_blog(
@@ -327,10 +355,6 @@ def test_category_author_and_settings_management(blog_db):
         hero_image_alt="Avail Aesthetics blog banner",
         seo_title="Blogs | Avail Aesthetics MD",
         meta_description="Published educational articles from Avail Aesthetics MD.",
-        social_links=[
-            {"platform": "facebook", "url": "https://www.facebook.com/availaesthetics"},
-            {"platform": "linkedin", "url": "https://www.linkedin.com/company/availaesthetics"},
-        ],
     )
     saved = save_settings_draft(
         db,
@@ -341,29 +365,8 @@ def test_category_author_and_settings_management(blog_db):
     published = publish_settings(db, 1, admin.id)
     assert published.published_version == 1
     assert get_public_settings(db).page_heading == "Blogs"
-    assert [link.platform for link in get_public_settings(db).social_links] == [
-        "facebook",
-        "linkedin",
-    ]
     with pytest.raises(BlogConflictError):
         publish_settings(db, 1, admin.id)
-
-    with pytest.raises(ValidationError):
-        BlogPageSettingsContent(
-            **settings_content.model_dump(exclude={"social_links"}),
-            social_links=[
-                {"platform": "facebook", "url": "http://unsafe.example.com"},
-            ],
-        )
-
-    with pytest.raises(ValidationError):
-        BlogPageSettingsContent(
-            **settings_content.model_dump(exclude={"social_links"}),
-            social_links=[
-                {"platform": "x", "url": "https://x.com/avail"},
-                {"platform": "x", "url": "https://x.com/avail-again"},
-            ],
-        )
 
 
 def test_published_category_and_author_are_snapshot_safe(blog_db):
@@ -410,22 +413,48 @@ def test_blog_media_is_public_only_while_article_is_published():
             uploaded_by=admin.id,
             status="active",
         )
-        db.add(media)
+        social_logo = MediaAsset(
+            title="Facebook logo",
+            original_filename="facebook.png",
+            storage_key="test/facebook.png",
+            mime_type="image/png",
+            file_size=100,
+            width=100,
+            height=100,
+            scope="global",
+            uploaded_by=admin.id,
+            status="active",
+        )
+        db.add_all([media, social_logo])
         db.commit()
         post_content = content(
             category,
             author,
             cover_image=f"/api/media/{media.id}",
+            social_links=[
+                {
+                    "logo": f"/api/media/{social_logo.id}",
+                    "logo_alt": "Facebook",
+                    "url": "https://www.facebook.com/availaesthetics",
+                }
+            ],
         )
         created = create_blog(db, post_content, admin.id)
         assert not is_media_published(db, media.id)
+        assert not is_media_published(db, social_logo.id)
         assert {item.reference_type for item in find_media_usage(db, media.id)} == {"draft"}
+        assert {item.field for item in find_media_usage(db, social_logo.id)} == {
+            "social_links[0].logo"
+        }
         with pytest.raises(MediaConflictError):
             update_media_metadata(db, media.id, MediaUpdateRequest(status="archived"))
         publish_blog(db, created.id, 1, admin.id)
         assert is_media_published(db, media.id)
+        assert is_media_published(db, social_logo.id)
+        assert get_public_blog(db, "safe-article").social_links[0].logo_alt == "Facebook"
         unpublish_blog(db, created.id)
         assert not is_media_published(db, media.id)
+        assert not is_media_published(db, social_logo.id)
         assert find_media_usage(db, media.id)
     engine.dispose()
 

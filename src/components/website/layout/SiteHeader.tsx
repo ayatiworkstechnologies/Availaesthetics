@@ -500,7 +500,7 @@ export default function SiteHeader() {
 
                     {/* ORIGINAL LOGO */}
                     <Link
-                        href="/dev/home-preview"
+                        href="/"
                         aria-label="Avail Aesthetics MD preview home"
                         onMouseEnter={() => setDesktopMenu(null)}
                         className="shrink-0 cursor-pointer"

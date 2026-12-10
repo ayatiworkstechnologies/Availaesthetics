@@ -81,6 +81,7 @@ def _admin_response(post: BlogPost) -> BlogPostAdminResponse:
 
 def _media_ids(content: BlogPostContent) -> set[int]:
     paths = [content.cover_image, content.social_image]
+    paths.extend(link.logo for link in content.social_links)
     paths.extend(iter_article_media_paths(content.article_content))
     return {media_id for path in paths if (media_id := media_id_from_path(path)) is not None}
 
@@ -575,6 +576,7 @@ def get_public_blog(db: Session, slug: str) -> PublicBlogDetail:
         article_content=content["article_content"],
         is_featured=content["is_featured"],
         comments_enabled=content["comments_enabled"],
+        social_links=content.get("social_links", []),
         seo={
             "title": content["seo_title"],
             "description": content["meta_description"],

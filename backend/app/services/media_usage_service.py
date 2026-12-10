@@ -90,6 +90,11 @@ def _blog_post_references(content: dict[str, Any]) -> Iterable[tuple[str, Any]]:
     yield "cover_image", content.get("cover_image")
     yield "social_image", content.get("social_image")
     yield "author.profile_image", _value(content, "author", "profile_image")
+    social_links = content.get("social_links")
+    if isinstance(social_links, list):
+        for index, link in enumerate(social_links):
+            if isinstance(link, dict):
+                yield f"social_links[{index}].logo", link.get("logo")
 
     article = content.get("article_content")
     if not isinstance(article, dict):
