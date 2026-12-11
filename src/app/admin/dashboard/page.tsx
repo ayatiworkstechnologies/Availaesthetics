@@ -270,7 +270,7 @@ async function DashboardContent() {
         </section>
 
         {/* Blogs CMS */}
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
+        {/* <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">Global Website Content</p>
@@ -279,7 +279,7 @@ async function DashboardContent() {
             </div>
             <Link href="/admin/blogs" className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#0B253B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#163B55]">Manage Blogs CMS <span aria-hidden="true" className="ml-2">&rarr;</span></Link>
           </div>
-        </section>
+        </section> */}
 
         {/* =====================================
             GLOBAL HOMEPAGE CMS
