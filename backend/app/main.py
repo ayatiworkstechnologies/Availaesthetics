@@ -72,6 +72,17 @@ app = FastAPI(
 )
 
 
+@app.get("/", tags=["Health"])
+def root():
+    return {
+        "status": "ok",
+        "service": "Avail Aesthetics MD API",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "health": "/api/v1/health",
+    }
+
+
 @app.get("/api/v1/health", tags=["Health"])
 def health_check():
     return {
