@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
@@ -47,6 +48,8 @@ function apiBaseUrl(): string {
 }
 
 async function getPublishedAboutPage(): Promise<AboutContent | null> {
+  await io();
+
   const response = await fetch(
     `${apiBaseUrl()}/api/v1/public/about-page`,
     {
@@ -82,6 +85,8 @@ function isApprovedMapEmbedUrl(value: string): boolean {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
+  await io();
+
   const content = await getPublishedAboutPage();
 
   if (!content) {

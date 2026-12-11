@@ -1,5 +1,6 @@
 
 import "server-only";
+import { io } from "next/cache";
 
 import type {
   HomepageHeroContent,
@@ -722,6 +723,8 @@ function isValidFaqContent(
 async function fetchPublishedContent(
   path: string
 ): Promise<unknown | null> {
+  await io();
+
   const apiUrl = process.env.API_BASE_URL;
 
   if (!apiUrl) {

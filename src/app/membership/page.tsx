@@ -1,6 +1,7 @@
 
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 
 import SiteHeader from "@/components/website/layout/SiteHeader";
@@ -29,6 +30,7 @@ import {
 
 export async function generateMetadata():
   Promise<Metadata> {
+  await io();
 
   const content =
     await getPublicMembershipPage();

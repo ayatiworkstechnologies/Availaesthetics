@@ -7,13 +7,12 @@ import {
   whyAvailArtworkSrc,
   whyAvailFeatures,
 } from "@/lib/cms/homepage-trust-preview";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 import WhyAvailEditor, {
   type WhyAvailAdminResponse,
   type WhyAvailContent,
 } from "./why-avail-editor";
-
-const API_BASE_URL = process.env.API_BASE_URL;
 
 function getDefaultContent(): WhyAvailContent {
   return {
@@ -47,14 +46,10 @@ async function WhyAvailEditorContent() {
     redirect("/admin/login");
   }
 
-  if (!API_BASE_URL) {
-    throw new Error(
-      "API_BASE_URL is not configured."
-    );
-  }
+  const apiBaseUrl = getApiBaseUrl();
 
   const response = await fetch(
-    `${API_BASE_URL.replace(/\/+$/, "")}/api/v1/admin/homepage/why-avail`,
+    `${apiBaseUrl}/api/v1/admin/homepage/why-avail`,
     {
       method: "GET",
       cache: "no-store",

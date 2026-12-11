@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -13,6 +14,8 @@ type BlogSearchParams = Promise<{ page?: string | string[]; category?: string | 
 const single = (value: string | string[] | undefined) => typeof value === "string" ? value : undefined;
 
 export async function generateMetadata(): Promise<Metadata> {
+  await io();
+
   const settings = await getPublicBlogSettings();
   const title = settings?.seo_title ?? "Blogs | Avail Aesthetics MD";
   const description = settings?.meta_description ?? "Read published news and educational articles from Avail Aesthetics MD.";

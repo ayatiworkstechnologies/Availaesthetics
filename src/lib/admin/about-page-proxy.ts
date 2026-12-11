@@ -13,8 +13,6 @@ type ProxyOptions = {
   path: string;
 };
 
-const BACKEND_URL = getApiBaseUrl();
-
 function jsonError(
   message: string,
   status: number
@@ -119,10 +117,13 @@ export async function aboutPageProxy({
     }
   }
 
-  // 5. Call existing FastAPI endpoint.
+  // 5. Resolve configuration only when an authenticated request reaches the backend.
+  const backendUrl = getApiBaseUrl();
+
+  // 6. Call existing FastAPI endpoint.
   try {
     const response = await fetch(
-      `${BACKEND_URL}/api/v1${path}`,
+      `${backendUrl}/api/v1${path}`,
       {
         method,
         headers,

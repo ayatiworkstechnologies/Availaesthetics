@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 
 import type {
   PublicBlogArchive,
@@ -65,6 +66,8 @@ function apiBaseUrl(): string {
 }
 
 async function publicBlogFetch<T>(path: string): Promise<T> {
+  await io();
+
   const response = await fetch(`${apiBaseUrl()}${BLOG_PATH}${path}`, {
     method: "GET",
     cache: "no-store",

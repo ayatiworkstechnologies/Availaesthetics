@@ -1,5 +1,6 @@
 
 import "server-only";
+import { io } from "next/cache";
 
 import type {
   MembershipPageContent,
@@ -11,6 +12,7 @@ import type {
 
 export async function getPublicMembershipPage():
   Promise<MembershipPageContent | null> {
+  await io();
 
   const apiUrl = process.env.API_BASE_URL;
 
