@@ -7,5 +7,5 @@ export function getApiBaseUrl(): string {
     throw new Error("API_BASE_URL is not configured");
   }
 
-  return value.replace(/\/+$/, "");
+  return value.replace(/\/+$/, ""); 
 }
