@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 const COOKIE_NAME = "avail_admin_session";
 
@@ -29,8 +30,7 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  const apiUrl =
-    process.env.API_BASE_URL ?? "http://127.0.0.1:8000";
+  const apiUrl = getApiBaseUrl();
 
   try {
     // Revoke the database session through FastAPI.

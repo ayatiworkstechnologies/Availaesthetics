@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 type Location = {
   id: number;
@@ -24,9 +25,7 @@ async function LocationsContent() {
   }
 
   // 2. FastAPI configuration
-  const apiUrl =
-    process.env.API_BASE_URL ??
-    "http://127.0.0.1:8000";
+  const apiUrl = getApiBaseUrl();
 
   // 3. Retrieve clinic locations
   const response = await fetch(

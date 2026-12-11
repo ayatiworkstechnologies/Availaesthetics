@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -49,9 +50,7 @@ async function ReadinessContent({
   }
 
   // Step 3: Backend API configuration
-  const apiUrl =
-    process.env.API_BASE_URL ??
-    "http://127.0.0.1:8000";
+  const apiUrl = getApiBaseUrl();
 
   // Step 4: Fetch publishing readiness
   const response = await fetch(

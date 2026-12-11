@@ -3,6 +3,7 @@ import {
   NextRequest,
   NextResponse,
 } from "next/server";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 type ApiMethod = "GET" | "PUT" | "POST";
 
@@ -12,10 +13,7 @@ type ProxyOptions = {
   path: string;
 };
 
-const BACKEND_URL = (
-  process.env.FASTAPI_BASE_URL ||
-  "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+const BACKEND_URL = getApiBaseUrl();
 
 function jsonError(
   message: string,

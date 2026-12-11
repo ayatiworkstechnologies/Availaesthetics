@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 import EditLocationForm from "./edit-form";
 import type { LocationRecord } from "./edit-form";
@@ -36,9 +37,7 @@ async function EditLocationContent({
     redirect("/admin/login");
   }
 
-  const apiUrl =
-    process.env.API_BASE_URL ??
-    "http://127.0.0.1:8000";
+  const apiUrl = getApiBaseUrl();
 
   // Get the clinic details from FastAPI
   const response = await fetch(

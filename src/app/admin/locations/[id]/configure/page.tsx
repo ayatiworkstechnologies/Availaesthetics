@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 
 import ConfigurationForm from "./configuration-form";
 import type { LocationConfiguration } from "./configuration-form";
@@ -43,9 +44,7 @@ async function ConfigurationContent({
     redirect("/admin/login");
   }
 
-  const apiUrl =
-    process.env.API_BASE_URL ??
-    "http://127.0.0.1:8000";
+  const apiUrl = getApiBaseUrl();
 
   const headers = {
     Cookie: `avail_admin_session=${session}`,
