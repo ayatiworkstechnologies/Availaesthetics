@@ -127,7 +127,7 @@ async function PublishedHomepageBlogs() {
         excerpt: article.short_description,
         imageSrc: article.cover_image,
         imageAlt: article.cover_image_alt,
-        href: `/blog/${article.slug}`,
+        href: `/blog/${article.category.slug}/${article.slug}`,
         featured: article.is_featured,
         status: "published" as const,
         featuredOrder: index,

@@ -18,12 +18,14 @@ import { BLOG_SITE_URL, canonicalBlogUrl, getPublicBlog, getPublicBlogComments, 
 const loadArticle = cache(getPublicBlog);
 const formatDate = (value: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(value.endsWith("Z") ? value : `${value}Z`));
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+type BlogRouteParams = { slug: string; categorySlug?: string };
+
+export async function generateMetadata({ params }: { params: Promise<BlogRouteParams> }): Promise<Metadata> {
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
   const article = await loadArticle(slug);
   if (!article) notFound();
-  const canonical = canonicalBlogUrl(article.slug, article.seo.canonical_url);
+  const canonical = canonicalBlogUrl(article.category.slug, article.slug, article.seo.canonical_url);
   const socialImage = article.seo.social_image ?? article.cover_image;
   return {
     metadataBase: new URL(BLOG_SITE_URL),
@@ -34,13 +36,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-async function PublishedBlogArticle({ params }: { params: Promise<{ slug: string }> }) {
+async function PublishedBlogArticle({ params }: { params: Promise<BlogRouteParams> }) {
   const { slug } = await params;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) notFound();
   const article = await loadArticle(slug);
   if (!article) notFound();
   const [settings, sidebar, comments] = await Promise.all([getPublicBlogSettings(), getPublicBlogSidebar(), getPublicBlogComments(article.slug)]);
-  const canonical = canonicalBlogUrl(article.slug, article.seo.canonical_url);
+  const canonical = canonicalBlogUrl(article.category.slug, article.slug, article.seo.canonical_url);
   const socialImage = new URL(article.seo.social_image ?? article.cover_image, BLOG_SITE_URL).toString();
   const structuredData = JSON.stringify({
     "@context": "https://schema.org", "@type": "BlogPosting", headline: article.title,

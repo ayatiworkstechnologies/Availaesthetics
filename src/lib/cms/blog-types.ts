@@ -28,8 +28,8 @@ export type BlogPostContent = {
   is_featured: boolean;
   show_on_homepage: boolean;
   homepage_sort_order: number | null;
-  seo_title: string;
-  meta_description: string;
+  seo_title: string | null;
+  meta_description: string | null;
   canonical_url: string | null;
   original_legacy_url: string | null;
   social_image: string | null;
@@ -121,8 +121,8 @@ export type BlogPageSettingsContent = {
   desktop_hero_image: string;
   mobile_hero_image: string;
   hero_image_alt: string;
-  seo_title: string;
-  meta_description: string;
+  seo_title: string | null;
+  meta_description: string | null;
   social_image: string | null;
 };
 
@@ -225,8 +225,8 @@ export type PublicBlogDetail = PublicBlogCard & {
     social_image: string | null;
   };
   updated_at: string;
-  previous: { slug: string; title: string } | null;
-  next: { slug: string; title: string } | null;
+  previous: { slug: string; title: string; category_slug: string } | null;
+  next: { slug: string; title: string; category_slug: string } | null;
 };
 
 export type PublicBlogSettings = BlogPageSettingsContent;

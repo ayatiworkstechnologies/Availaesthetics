@@ -308,8 +308,8 @@ class BlogPostContent(BlogSchema):
     is_featured: bool = False
     show_on_homepage: bool = False
     homepage_sort_order: int | None = Field(default=None, ge=0, le=10000)
-    seo_title: str = Field(min_length=1, max_length=200)
-    meta_description: str = Field(min_length=1, max_length=500)
+    seo_title: str | None = Field(default=None, max_length=200)
+    meta_description: str | None = Field(default=None, max_length=500)
     canonical_url: str | None = Field(default=None, max_length=2000)
     original_legacy_url: str | None = Field(default=None, max_length=2000)
     social_image: str | None = Field(default=None, max_length=500)
@@ -330,6 +330,11 @@ class BlogPostContent(BlogSchema):
     @classmethod
     def url_is_safe(cls, value: str | None) -> str | None:
         return validate_canonical_url(value)
+
+    @field_validator("seo_title", "meta_description", mode="before")
+    @classmethod
+    def blank_seo_text_is_unset(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("article_content")
     @classmethod

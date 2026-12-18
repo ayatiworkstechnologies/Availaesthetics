@@ -20,9 +20,14 @@ class BlogPageSettingsContent(BaseModel):
     desktop_hero_image: str = Field(min_length=1, max_length=500)
     mobile_hero_image: str = Field(min_length=1, max_length=500)
     hero_image_alt: str = Field(min_length=1, max_length=255)
-    seo_title: str = Field(min_length=1, max_length=200)
-    meta_description: str = Field(min_length=1, max_length=500)
+    seo_title: str | None = Field(default=None, max_length=200)
+    meta_description: str | None = Field(default=None, max_length=500)
     social_image: str | None = Field(default=None, max_length=500)
+
+    @field_validator("seo_title", "meta_description", mode="before")
+    @classmethod
+    def blank_seo_text_is_unset(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("desktop_hero_image", "mobile_hero_image", "social_image")
     @classmethod

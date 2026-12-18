@@ -565,7 +565,8 @@ def get_public_blog(db: Session, slug: str) -> PublicBlogDetail:
         .limit(1)
     )
     adjacent = lambda item: (
-        {"slug": item.published_slug, "title": item.published_title} if item else None
+        {"slug": item.published_slug, "title": item.published_title, "category_slug": item.published_content["category"]["slug"]}
+        if item else None
     )
     return PublicBlogDetail(
         slug=post.published_slug,
@@ -578,8 +579,8 @@ def get_public_blog(db: Session, slug: str) -> PublicBlogDetail:
         comments_enabled=content["comments_enabled"],
         social_links=content.get("social_links", []),
         seo={
-            "title": content["seo_title"],
-            "description": content["meta_description"],
+            "title": content.get("seo_title") or content["title"],
+            "description": content.get("meta_description") or content["short_description"],
             "canonical_url": content.get("canonical_url"),
             "original_legacy_url": content.get("original_legacy_url"),
             "social_image": content.get("social_image"),

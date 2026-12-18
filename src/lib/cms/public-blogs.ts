@@ -134,7 +134,11 @@ export function getPublicBlogComments(slug: string): Promise<PublicBlogCommentLi
 
 export const BLOG_SITE_URL = "https://availaestheticsmd.com";
 
-export function canonicalBlogUrl(slug: string, configured: string | null): string {
+export function publicBlogPath(categorySlug: string, slug: string): string {
+  return `/blog/${encodeURIComponent(categorySlug)}/${encodeURIComponent(slug)}`;
+}
+
+export function canonicalBlogUrl(categorySlug: string, slug: string, configured: string | null): string {
   if (configured?.startsWith("/")) return new URL(configured, BLOG_SITE_URL).toString();
   if (configured) {
     try {
@@ -142,5 +146,5 @@ export function canonicalBlogUrl(slug: string, configured: string | null): strin
       if (url.protocol === "https:") return url.toString();
     } catch { /* fall through to the verified public route */ }
   }
-  return new URL(`/blog/${slug}`, BLOG_SITE_URL).toString();
+  return new URL(publicBlogPath(categorySlug, slug), BLOG_SITE_URL).toString();
 }

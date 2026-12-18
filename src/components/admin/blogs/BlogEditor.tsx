@@ -16,6 +16,7 @@ import { apiJson, EMPTY_BLOG_CONTENT, formatAdminDate, slugify } from "@/lib/cms
 
 const fieldClass = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-[#0B253B] focus:outline-none";
 const cardClass = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
+type RequiredField = "title" | "slug" | "category_id" | "author_id" | "short_description" | "cover_image" | "cover_image_alt";
 
 export default function BlogEditor({ postId = null }: { postId?: number | null }) {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<RequiredField, string>>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,8 +60,35 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
     return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", click, true); };
   }, [dirty]);
 
-  const update = (change: (current: BlogPostContent) => BlogPostContent) => { setContent(change); setDirty(true); setNotice(null); };
+  const update = (change: (current: BlogPostContent) => BlogPostContent) => { setContent(change); setDirty(true); setNotice(null); setFieldErrors({}); };
   const save = async () => {
+    const errors: Partial<Record<RequiredField, string>> = {};
+    if (!content.title.trim()) errors.title = "Enter an article title.";
+    if (!content.slug.trim()) errors.slug = "Enter a URL slug.";
+    if (!content.category_id) errors.category_id = "Select a category.";
+    if (!content.author_id) errors.author_id = "Select an author.";
+    if (!content.short_description.trim()) errors.short_description = "Enter a short description.";
+    if (!content.cover_image) errors.cover_image = "Select a cover image.";
+    if (!content.cover_image_alt.trim()) errors.cover_image_alt = "Enter cover image alt text.";
+    const firstInvalid = (Object.keys(errors) as RequiredField[])[0];
+    if (firstInvalid) {
+      setFieldErrors(errors);
+      setNotice({ type: "error", text: errors[firstInvalid] ?? "Please complete the required field before saving." });
+      requestAnimationFrame(() => {
+        const selectors: Record<RequiredField, string> = {
+          title: 'input[maxlength="200"]', slug: 'input[pattern]', category_id: 'select',
+          author_id: 'select:nth-of-type(2)', short_description: 'textarea[maxlength="500"]',
+          cover_image: '[data-blog-cover-image]', cover_image_alt: 'input[maxlength="255"]',
+        };
+        const target = (firstInvalid === "author_id"
+          ? document.querySelectorAll("select")[1]
+          : document.querySelector(selectors[firstInvalid])) as HTMLElement | null;
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        const focusTarget = (target?.matches("input, select, textarea, button") ? target : target?.querySelector("input, select, textarea, button")) as HTMLElement | null;
+        focusTarget?.focus();
+      });
+      return null;
+    }
     setBusy("save"); setNotice(null);
     try {
       const response = postId
@@ -119,8 +148,8 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
       <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-4 text-sm"><input type="checkbox" checked={content.comments_enabled} onChange={(event) => update((current) => ({ ...current, comments_enabled: event.target.checked }))} /><span><strong className="block text-slate-800">Enable comments</strong><span className="text-slate-500">New comments remain pending moderation.</span></span></label>
     </div></section>
     <section className={cardClass}><h3 className="text-xl font-semibold text-[#0B253B]">SEO settings</h3><div className="mt-5 grid gap-5 md:grid-cols-2">
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">SEO title<input required maxLength={200} value={content.seo_title} onChange={(event) => update((current) => ({ ...current, seo_title: event.target.value }))} className={fieldClass} /></label>
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">Meta description<textarea required maxLength={500} rows={3} value={content.meta_description} onChange={(event) => update((current) => ({ ...current, meta_description: event.target.value }))} className={fieldClass} /></label>
+      <label className="text-sm font-medium text-slate-700 md:col-span-2">SEO title <span className="font-normal text-slate-400">(optional)</span><input maxLength={200} value={content.seo_title ?? ""} onChange={(event) => update((current) => ({ ...current, seo_title: event.target.value || null }))} className={fieldClass} /></label>
+      <label className="text-sm font-medium text-slate-700 md:col-span-2">Meta description <span className="font-normal text-slate-400">(optional)</span><textarea maxLength={500} rows={3} value={content.meta_description ?? ""} onChange={(event) => update((current) => ({ ...current, meta_description: event.target.value || null }))} className={fieldClass} /></label>
       <label className="text-sm font-medium text-slate-700">Canonical URL<input maxLength={2000} placeholder="/blog/article-slug/" value={content.canonical_url ?? ""} onChange={(event) => update((current) => ({ ...current, canonical_url: event.target.value || null }))} className={fieldClass} /></label>
       <label className="text-sm font-medium text-slate-700">Original legacy URL<input maxLength={2000} value={content.original_legacy_url ?? ""} onChange={(event) => update((current) => ({ ...current, original_legacy_url: event.target.value || null }))} className={fieldClass} /></label>
       <div className="md:col-span-2"><MediaField label="Social sharing image" value={content.social_image} optional scope="global" onChange={(value) => update((current) => ({ ...current, social_image: value }))} /></div>

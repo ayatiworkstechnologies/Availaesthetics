@@ -19,8 +19,9 @@ function blogNotFoundResponse(): Response {
 
 export async function proxy(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
-  const slug = request.nextUrl.pathname.slice("/blog/".length);
-  if (!BLOG_SLUG.test(slug)) return blogNotFoundResponse();
+  const segments = request.nextUrl.pathname.slice("/blog/".length).split("/");
+  if (segments.length > 2 || segments.some((segment) => !BLOG_SLUG.test(segment))) return blogNotFoundResponse();
+  const slug = segments.at(-1)!;
 
   const baseUrl = process.env.API_BASE_URL?.replace(/\/+$/, "");
   if (!baseUrl) return NextResponse.next();
@@ -40,4 +41,4 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: "/blog/:slug" };
+export const config = { matcher: ["/blog/:slug", "/blog/:slug/:articleSlug"] };
