@@ -46,9 +46,9 @@ export default async function ProtectedBlogArea({ children }: { children: ReactN
               ["All Articles", "/admin/blogs"],
               ["Create Article", "/admin/blogs/new"],
               ["Categories", "/admin/blogs/categories"],
-              ["Authors", "/admin/blogs/authors"],
+              // ["Authors", "/admin/blogs/authors"],
               ["Blog Settings", "/admin/blogs/settings"],
-              ["Comments", "/admin/blogs/comments"],
+              // ["Comments", "/admin/blogs/comments"],
             ].map(([label, href]) => (
               <Link key={href} href={href} className="rounded-lg bg-slate-100 px-4 py-2 text-[#0B253B] hover:bg-slate-200">{label}</Link>
             ))}
