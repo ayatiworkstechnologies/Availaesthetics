@@ -61,7 +61,7 @@ const homepageCards = [
     title: "Hero Banner",
     description: "Manage banner and CTA content",
     href: "/admin/homepage/hero",
-    image: "/avail/treatments/preview/hero-desktop.jpg",
+    image: "/avail/treatments/preview/hero-mobile.jpg",
     icon: ImageIcon,
   },
   {
