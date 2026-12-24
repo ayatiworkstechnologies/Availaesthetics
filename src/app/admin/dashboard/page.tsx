@@ -1,16 +1,13 @@
-
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import Link from "next/link";
-import LogoutButton from "./logout-button";
+import DashboardView from "./dashboard-view";
 
 // =====================================
 // TYPES
 // =====================================
 
-// Admin user information
 type Admin = {
   id: number;
   full_name: string;
@@ -18,7 +15,6 @@ type Admin = {
   role: string;
 };
 
-// Dashboard statistics
 type Summary = {
   total_locations: number;
   published_locations: number;
@@ -26,19 +22,176 @@ type Summary = {
   total_location_admins: number;
 };
 
+type Location = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
 // =====================================
-// DASHBOARD CONTENT
+// DASHBOARD LOADING SKELETON
+// =====================================
+
+function DashboardSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading dashboard"
+      className="flex min-h-dvh bg-[#F5F7F9]"
+    >
+      {/* Sidebar */}
+
+      <aside className="hidden min-h-dvh w-[248px] shrink-0 bg-[#0B253B] p-5 lg:block">
+        <div className="motion-safe:animate-pulse">
+          <div className="mb-10 h-14 w-40 rounded-lg bg-white/10" />
+
+          <div className="space-y-4">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-11 rounded-xl bg-white/10"
+              />
+            ))}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+
+      <div className="min-w-0 flex-1">
+        <div className="motion-safe:animate-pulse">
+
+          {/* Header */}
+
+          <header className="flex min-h-[76px] items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
+            <div className="h-9 w-32 rounded-lg bg-slate-100" />
+
+            <div className="hidden h-12 w-72 rounded-xl bg-slate-100 md:block" />
+
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-full bg-[#DCEFED]" />
+              <div className="hidden h-9 w-24 rounded-lg bg-slate-100 sm:block" />
+            </div>
+          </header>
+
+          <main className="space-y-5 p-4 xl:p-6">
+
+            {/* Welcome Banner */}
+
+            <div className="flex min-h-[156px] flex-col justify-center rounded-2xl bg-[#E7EFEE] p-6">
+              <div className="mb-4 h-5 w-28 rounded-full bg-white/70" />
+
+              <div className="h-9 w-full max-w-[420px] rounded-lg bg-white/70" />
+
+              <div className="mt-4 h-4 w-full max-w-[500px] rounded bg-white/60" />
+            </div>
+
+            {/* Statistics */}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex min-h-[104px] items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"
+                >
+                  <div className="size-12 shrink-0 rounded-full bg-[#E5F2F1]" />
+
+                  <div className="flex-1 space-y-3">
+                    <div className="h-3 w-24 rounded bg-slate-100" />
+                    <div className="h-7 w-12 rounded bg-slate-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* CMS Cards */}
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="mb-5 space-y-3">
+                <div className="h-6 w-40 rounded bg-slate-100" />
+                <div className="h-3 w-56 max-w-full rounded bg-slate-100" />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1600px]:grid-cols-5">
+                {Array.from({ length: 10 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex min-h-[96px] items-center gap-3 rounded-xl border border-slate-100 p-3"
+                  >
+                    <div className="size-[60px] shrink-0 rounded-lg bg-[#E5F2F1]" />
+
+                    <div className="flex-1 space-y-3">
+                      <div className="h-4 w-3/4 rounded bg-slate-100" />
+                      <div className="h-3 w-full rounded bg-slate-100" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Bottom Panels */}
+
+            <div className="grid gap-4 md:grid-cols-2 min-[1440px]:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="min-h-[220px] rounded-2xl border border-slate-200 bg-white p-5"
+                >
+                  <div className="mb-5 h-5 w-40 rounded bg-slate-100" />
+
+                  <div className="space-y-4">
+                    <div className="h-10 rounded-lg bg-slate-50" />
+                    <div className="h-10 rounded-lg bg-slate-50" />
+                    <div className="h-10 rounded-lg bg-slate-50" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================
+// ACCESS DENIED
+// =====================================
+
+function AccessDenied() {
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-[#F5F7F9] p-5">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto mb-5 grid size-14 place-items-center rounded-full bg-red-50 text-xl font-semibold text-red-600">
+          !
+        </div>
+
+        <h1 className="text-2xl font-semibold text-[#0B253B]">
+          Access Denied
+        </h1>
+
+        <p className="mt-3 text-sm leading-6 text-slate-500">
+          Super Admin permission is required to access
+          this dashboard.
+        </p>
+
+        <a
+          href="/admin/login"
+          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0B253B] px-6 text-sm font-medium text-white transition-colors hover:bg-[#164052]"
+        >
+          Return to Login
+        </a>
+      </div>
+    </main>
+  );
+}
+
+// =====================================
+// AUTHENTICATED DASHBOARD
 // =====================================
 
 async function DashboardContent() {
-  // This authenticated subtree depends on the current request and on
-  // session-expiry time checks. Keep that work out of prerendering while
-  // the surrounding Suspense boundary provides the static shell.
   await connection();
-
-  // ---------------------------------
-  // 1. Read admin session cookie
-  // ---------------------------------
 
   const session = (await cookies()).get(
     "avail_admin_session"
@@ -48,10 +201,6 @@ async function DashboardContent() {
     redirect("/admin/login");
   }
 
-  // ---------------------------------
-  // 2. Backend URL from .env.local
-  // ---------------------------------
-
   const apiUrl = process.env.API_BASE_URL;
 
   if (!apiUrl) {
@@ -60,22 +209,42 @@ async function DashboardContent() {
     );
   }
 
-  // Forward authenticated session to FastAPI.
   const headers = {
     Cookie: `avail_admin_session=${session}`,
   };
 
-  // ---------------------------------
-  // 3. Fetch admin and dashboard data
-  // ---------------------------------
+  // Verify authenticated admin.
 
-  const [adminResponse, summaryResponse] =
+  const adminResponse = await fetch(
+    `${apiUrl}/api/v1/auth/me`,
+    {
+      headers,
+      cache: "no-store",
+    }
+  );
+
+  if (adminResponse.status === 401) {
+    redirect("/admin/login");
+  }
+
+  if (adminResponse.status === 403) {
+    return <AccessDenied />;
+  }
+
+  if (!adminResponse.ok) {
+    throw new Error("Unable to verify admin session");
+  }
+
+  const admin: Admin = await adminResponse.json();
+
+  if (admin.role !== "super_admin") {
+    return <AccessDenied />;
+  }
+
+  // Fetch dashboard data after role verification.
+
+  const [summaryResponse, locationsResponse] =
     await Promise.all([
-      fetch(`${apiUrl}/api/v1/auth/me`, {
-        headers,
-        cache: "no-store",
-      }),
-
       fetch(
         `${apiUrl}/api/v1/admin/dashboard/summary`,
         {
@@ -83,368 +252,55 @@ async function DashboardContent() {
           cache: "no-store",
         }
       ),
+
+      fetch(
+        `${apiUrl}/api/v1/admin/locations`,
+        {
+          headers,
+          cache: "no-store",
+        }
+      ),
     ]);
 
-  // ---------------------------------
-  // 4. Authentication validation
-  // ---------------------------------
-
   if (
-    adminResponse.status === 401 ||
-    summaryResponse.status === 401
+    summaryResponse.status === 401 ||
+    locationsResponse.status === 401
   ) {
     redirect("/admin/login");
   }
 
-  // ---------------------------------
-  // 5. Super Admin permission
-  // ---------------------------------
-
   if (
-    adminResponse.status === 403 ||
-    summaryResponse.status === 403
+    summaryResponse.status === 403 ||
+    locationsResponse.status === 403
   ) {
-    return (
-      <main className="min-h-screen bg-[#F7F5F1] p-10">
-        <p className="text-stone-900">
-          Access denied. Super Admin permission required.
-        </p>
-      </main>
-    );
+    return <AccessDenied />;
   }
 
-  if (!adminResponse.ok || !summaryResponse.ok) {
+  if (!summaryResponse.ok) {
     throw new Error(
-      "Unable to load admin dashboard"
+      "Unable to load dashboard statistics"
     );
   }
 
-  const admin: Admin =
-    await adminResponse.json();
+  if (!locationsResponse.ok) {
+    throw new Error(
+      "Unable to load clinic workspaces"
+    );
+  }
 
   const summary: Summary =
     await summaryResponse.json();
 
-  if (admin.role !== "super_admin") {
-    return (
-      <main className="min-h-screen bg-[#F7F5F1] p-10">
-        <p className="text-stone-900">
-          Access denied. Super Admin permission required.
-        </p>
-      </main>
-    );
-  }
-
-  // ---------------------------------
-  // 6. Dashboard statistics
-  // ---------------------------------
-
-  const cards = [
-    {
-      title: "Total Locations",
-      value: summary.total_locations,
-    },
-    {
-      title: "Published",
-      value: summary.published_locations,
-    },
-    {
-      title: "Drafts",
-      value: summary.draft_locations,
-    },
-    {
-      title: "Location Admins",
-      value: summary.total_location_admins,
-    },
-  ];
-
-  // ---------------------------------
-  // 7. Render dashboard
-  // ---------------------------------
+  const locations: Location[] =
+    await locationsResponse.json();
 
   return (
-    <main className="min-h-screen bg-[#F7F5F1] px-6 py-10">
-      <div className="mx-auto max-w-6xl">
-
-        {/* =====================================
-            DASHBOARD HEADER
-        ===================================== */}
-
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div>
-            <p className="text-sm text-stone-500">
-              Avail Aesthetics MD / Administration
-            </p>
-
-            <h1 className="mt-3 text-3xl font-semibold text-stone-900">
-              Welcome, {admin.full_name}
-            </h1>
-
-            <p className="mt-2 text-stone-500">
-              Super Admin Dashboard
-            </p>
-          </div>
-
-          <LogoutButton />
-        </div>
-
-        {/* =====================================
-            DASHBOARD STATISTICS
-        ===================================== */}
-
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map((card) => (
-            <div
-              key={card.title}
-              className="rounded-xl border border-stone-200 bg-white p-6"
-            >
-              <p className="text-sm text-stone-500">
-                {card.title}
-              </p>
-
-              <p className="mt-4 text-3xl font-semibold text-stone-900">
-                {card.value}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* =====================================
-            CLINIC LOCATION MANAGEMENT
-        ===================================== */}
-
-        <section className="mt-10 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-
-            <div>
-              <h2 className="text-xl font-semibold text-stone-900">
-                Clinic Location Management
-              </h2>
-
-              <p className="mt-2 text-sm leading-6 text-stone-500">
-                View and manage clinic locations,
-                including their publication status
-                and availability.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/locations"
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-stone-900 px-6 py-3 text-sm font-medium text-white transition hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
-            >
-              Manage Locations
-
-              <span
-                aria-hidden="true"
-                className="ml-2"
-              >
-                &rarr;
-              </span>
-            </Link>
-
-          </div>
-        </section>
-
-        {/* Media Library Management */}
-
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
-                Shared Website Assets
-              </p>
-              <h2 className="text-xl font-semibold text-stone-900">
-                Media Library
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                Upload, organize, preview and reuse approved website images.
-              </p>
-            </div>
-            <Link
-              href="/admin/media"
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#0B253B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#163B55]"
-            >
-              Open Media Library <span aria-hidden="true" className="ml-2">&rarr;</span>
-            </Link>
-          </div>
-        </section>
-
-        {/* Blogs CMS */}
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">Global Website Content</p>
-              <h2 className="text-xl font-semibold text-stone-900">Blogs CMS</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">Manage article drafts, categories, authors, shared Blog page settings, publication and comment moderation.</p>
-            </div>
-            <Link href="/admin/blogs" className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#0B253B] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#163B55]">Manage Blogs CMS <span aria-hidden="true" className="ml-2">&rarr;</span></Link>
-          </div>
-        </section>
-
-        {/* =====================================
-            GLOBAL HOMEPAGE CMS
-        ===================================== */}
-
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-
-            <div>
-              <h2 className="text-xl font-semibold text-stone-900">
-                Global Homepage CMS
-              </h2>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                Manage the global homepage banner,
-                review saved draft content,
-                and monitor publication status.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-
-              {/* Homepage Hero CMS */}
-              <Link
-                href="/admin/homepage/hero"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#1C1917] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#33302D]"
-              >
-                Manage Homepage Hero →
-              </Link>
-
-              {/* Homepage Categories CMS */}
-              <Link
-                href="/admin/homepage/categories"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-              >
-                Manage Categories →
-              </Link>
-
-              {/* Homepage Signature Aesthetics CMS */}
-              <Link
-                href="/admin/homepage/signature"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-              >
-                Manage Signature Aesthetics →
-              </Link>
-
-              {/* Homepage Why Avail CMS */}
-              <Link
-                href="/admin/homepage/why-avail"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-              >
-                Manage Why Avail →
-              </Link>
-
-              {/* Homepage Our Locations CMS */}
-              <Link
-                href="/admin/homepage/locations"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-              >
-                Manage Our Locations →
-              </Link>
-
-              {/* Homepage FAQ CMS */}
-              <Link
-                href="/admin/homepage/faq"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-              >
-                Manage Homepage FAQs
-              </Link>
-
-            </div>
-
-          </div>
-        </section>
-
-        {/* =====================================
-            GLOBAL ABOUT US CMS - NEW
-        ===================================== */}
-
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
-                Global Website Content
-              </p>
-
-              <h2 className="text-xl font-semibold text-stone-900">
-                About Us CMS
-              </h2>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                Manage the About Us hero banner,
-                Our Story, Our Mission, featured
-                clinic and Google Map, and SEO
-                settings. Save drafts and publish
-                approved content to the website.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/about-page"
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-            >
-              Manage About Us CMS
-
-              <span
-                aria-hidden="true"
-                className="ml-2"
-              >
-                &rarr;
-              </span>
-            </Link>
-
-          </div>
-        </section>
-
-
-        {/* ======================================
-    MEMBERSHIP PAGE CMS
-====================================== */}
-
-        <section className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#356B63]">
-                Global Website Content
-              </p>
-
-              <h2 className="text-xl font-semibold text-stone-900">
-                Membership Page CMS
-              </h2>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                Manage the Membership hero banner,
-                AesthetIX membership plans, pricing,
-                benefits, How It Works steps, FAQs,
-                and SEO settings. Save drafts and
-                publish approved content to the website.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/membership-page"
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-lg bg-[#356B63] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#28534D]"
-            >
-              Manage Membership CMS
-
-              <span
-                aria-hidden="true"
-                className="ml-2"
-              >
-                &rarr;
-              </span>
-            </Link>
-
-          </div>
-        </section>
-
-
-
-
-      </div>
-    </main>
+    <DashboardView
+      name={admin.full_name}
+      email={admin.email}
+      summary={summary}
+      locations={locations}
+    />
   );
 }
 
@@ -454,15 +310,7 @@ async function DashboardContent() {
 
 export default function AdminDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#F7F5F1] p-10">
-          <p className="text-stone-600">
-            Loading dashboard...
-          </p>
-        </main>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton />}>
       <DashboardContent />
     </Suspense>
   );

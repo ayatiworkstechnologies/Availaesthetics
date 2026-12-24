@@ -3,8 +3,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 
-export default function LogoutButton() {
+export default function LogoutButton({ compact = false, tone = "light" }: { compact?: boolean; tone?: "light" | "dark" }) {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
@@ -37,14 +38,17 @@ export default function LogoutButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 sm:items-end">
+    <div className={`flex flex-col gap-2 ${compact ? "items-center" : "items-start sm:items-end"}`}>
       <button
         type="button"
         onClick={handleLogout}
         disabled={loading}
-        className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
+        title={compact ? "Logout" : undefined}
+        aria-label={compact ? "Logout" : undefined}
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${compact ? "w-11 px-0" : "px-4 py-2.5"} ${tone === "dark" ? "border-white/15 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white" : "border-slate-200 bg-white text-[#0B253B] hover:bg-slate-50"}`}
       >
-        {loading ? "Logging out..." : "Logout"}
+        <LogOut aria-hidden="true" className="h-4 w-4" />
+        {!compact && (loading ? "Logging out..." : "Logout")}
       </button>
 
       {error && (
