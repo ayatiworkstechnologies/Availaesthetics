@@ -59,6 +59,8 @@ from app.api import public_media
 from app.api import (
     admin_blog_authors,
     admin_blog_categories,
+    admin_treatment_categories,
+    treatments,
     admin_blog_comments,
     admin_blog_settings,
     admin_blogs,
@@ -227,6 +229,9 @@ app.include_router(public_media.router)
 # ==========================================
 
 app.include_router(admin_blog_categories.router, prefix="/api/v1")
+app.include_router(admin_treatment_categories.router, prefix="/api/v1")
+app.include_router(treatments.admin_router, prefix="/api/v1")
+app.include_router(treatments.public_router, prefix="/api/v1")
 app.include_router(admin_blog_authors.router, prefix="/api/v1")
 app.include_router(admin_blogs.router, prefix="/api/v1")
 app.include_router(admin_blog_settings.router, prefix="/api/v1")

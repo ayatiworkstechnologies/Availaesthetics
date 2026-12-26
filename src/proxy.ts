@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { treatmentPublicEndpoint } from "@/lib/cms/public-treatments";
 
 const BLOG_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -19,6 +20,25 @@ function blogNotFoundResponse(): Response {
 
 export async function proxy(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
+  if (!request.nextUrl.pathname.startsWith("/blog/")) {
+    const segments = request.nextUrl.pathname.split("/").filter(Boolean);
+    try {
+      const url = treatmentPublicEndpoint(segments);
+      const response = url && await fetch(url, {
+        cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(5_000),
+      });
+      if (response) await response.body?.cancel();
+      if (!url || (response && response.status === 404)) {
+        return new Response("Treatment not found.", {
+          status: 404,
+          headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+        });
+      }
+    } catch {
+      // Let the page handle upstream service errors.
+    }
+    return NextResponse.next();
+  }
   const segments = request.nextUrl.pathname.slice("/blog/".length).split("/");
   if (segments.length > 2 || segments.some((segment) => !BLOG_SLUG.test(segment))) return blogNotFoundResponse();
   const slug = segments.at(-1)!;
@@ -41,4 +61,10 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/blog/:slug", "/blog/:slug/:articleSlug"] };
+export const config = {
+  matcher: [
+    "/blog/:slug",
+    "/blog/:slug/:articleSlug",
+    "/((?!api/|admin/|avail/|dev/|blog/|locations/|_next/)[^/]+/[^/]+/[^/]+)",
+  ],
+};

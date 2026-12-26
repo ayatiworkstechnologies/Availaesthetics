@@ -448,7 +448,7 @@ export default function SiteHeader() {
                                 className="inline-flex items-center gap-2"
                             >
                                 <Link
-                                    href="#our-locations"
+                                    href="/#our-locations"
                                     className="cursor-pointer transition-colors duration-200 hover:text-[#9AEFF0] hover:underline"
                                 >
                                     {name.toUpperCase()}
@@ -501,7 +501,7 @@ export default function SiteHeader() {
                     {/* ORIGINAL LOGO */}
                     <Link
                         href="/"
-                        aria-label="Avail Aesthetics MD preview home"
+                        aria-label="Avail Aesthetics MD home"
                         onMouseEnter={() => setDesktopMenu(null)}
                         className="shrink-0 cursor-pointer"
                     >
@@ -667,7 +667,7 @@ export default function SiteHeader() {
                                     {clinicNames.map((name) => (
                                         <Link
                                             key={name}
-                                            href="#our-locations"
+                                            href="/#our-locations"
                                             onClick={closeMenus}
                                             className="group flex cursor-pointer items-center justify-between rounded-lg border border-[#0B253B]/10 px-5 py-4 text-sm font-medium text-[#0B253B] transition-colors duration-200 hover:bg-[#0B253B]/5"
                                         >
@@ -757,7 +757,7 @@ export default function SiteHeader() {
                                                         {clinicNames.map((name) => (
                                                             <Link
                                                                 key={name}
-                                                                href="#our-locations"
+                                                                href="/#our-locations"
                                                                 onClick={closeMenus}
                                                                 className="block cursor-pointer py-2 text-sm text-[#222222] transition-colors hover:text-[#0B253B] hover:underline"
                                                             >

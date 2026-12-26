@@ -19,6 +19,8 @@ from app.models.about_page import AboutPage
 from app.models.membership_page import MembershipPage
 from app.models.media_asset import MediaAsset
 from app.models.blog_category import BlogCategory
+from app.models.treatment_category import TreatmentCategory
+from app.models.treatment import Treatment
 from app.models.blog_author import BlogAuthor
 from app.models.blog_post import BlogPost
 from app.models.blog_comment import BlogComment

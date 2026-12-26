@@ -51,7 +51,7 @@ function ToolButton({ label, active = false, disabled = false, onClick, children
   return <button type="button" title={label} aria-label={label} aria-pressed={active} disabled={disabled} onClick={onClick} className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B5963] ${active ? "border-[#0B253B] bg-[#0B253B] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-[#83DCE5] hover:bg-[#EFF8F8]"} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-300 disabled:opacity-100`}>{children}</button>;
 }
 
-export default function BlogRichTextEditor({ value, onChange }: { value: BlogDocument; onChange: (value: BlogDocument) => void }) {
+export default function BlogRichTextEditor({ value, onChange, allowInlineImages = true, compact = false }: { value: BlogDocument; onChange: (value: BlogDocument) => void; allowInlineImages?: boolean; compact?: boolean }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const emittedRef = useRef("");
   const extensions = useMemo(() => [
@@ -60,15 +60,15 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
       horizontalRule: false, strike: false, underline: false, link: false,
     }),
     SafeLink, TableKit.configure({ table: { resizable: false } }),
-    Image.configure({ allowBase64: false }), QuickSummary, KeyTakeaways, Faq, FaqItem,
-  ], []);
+    ...(allowInlineImages ? [Image.configure({ allowBase64: false })] : []), QuickSummary, KeyTakeaways, Faq, FaqItem,
+  ], [allowInlineImages]);
   const editor = useEditor({
     immediatelyRender: false,
     enableContentCheck: true,
     extensions,
     content: value as JSONContent,
     editorProps: {
-      attributes: { class: "min-h-[420px] p-5 focus:outline-none" },
+      attributes: { class: compact ? "min-h-40 p-4 focus:outline-none" : "min-h-[420px] p-5 focus:outline-none" },
       transformPastedHTML: (html) => html.replace(/<(script|style|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ""),
     },
     onUpdate: ({ editor: current }) => {
@@ -98,7 +98,7 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
   };
   return (
     <div className="blog-editor rounded-xl border border-slate-300 bg-white">
-      <div className="sticky top-0 z-30 overflow-x-auto rounded-t-xl border-b border-slate-200 bg-slate-50/95 shadow-md backdrop-blur supports-[backdrop-filter]:bg-slate-50/90">
+      <div className={`${compact ? "" : "sticky top-0 z-30"} overflow-x-auto rounded-t-xl border-b border-slate-200 bg-slate-50/95 shadow-md backdrop-blur supports-[backdrop-filter]:bg-slate-50/90`}>
         <div className="flex w-max min-w-full items-center gap-1.5 p-3">
         <ToolButton label="Paragraph" active={editor.isActive("paragraph")} onClick={() => editor.chain().focus().setParagraph().run()}>P</ToolButton>
         <ToolButton label="Heading 2" active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><Heading2 size={17} /></ToolButton>
@@ -115,19 +115,19 @@ export default function BlogRichTextEditor({ value, onChange }: { value: BlogDoc
         <ToolButton label="Delete row" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteRow().run()}>− Row</ToolButton>
         <ToolButton label="Delete column" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteColumn().run()}>− Column</ToolButton>
         <ToolButton label="Delete table" disabled={!editor.isActive("table")} onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</ToolButton>
-        <ToolButton label="Inline image" onClick={() => setPickerOpen(true)}><ImagePlus size={17} /></ToolButton>
+        {allowInlineImages && <ToolButton label="Inline image" onClick={() => setPickerOpen(true)}><ImagePlus size={17} /></ToolButton>}
         <ToolButton label="Undo" disabled={!editor.can().chain().focus().undo().run()} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={17} /></ToolButton>
         <ToolButton label="Redo" disabled={!editor.can().chain().focus().redo().run()} onClick={() => editor.chain().focus().redo().run()}><Redo2 size={17} /></ToolButton>
         </div>
       </div>
       <EditorContent editor={editor} />
-      <MediaPicker
+      {allowInlineImages && <MediaPicker
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         scope="global"
         title="Insert inline article image"
         onSelect={(media) => editor.chain().focus().setImage({ src: `/api/media/${media.id}`, alt: media.alt_text || media.title }).run()}
-      />
+      />}
     </div>
   );
 }

@@ -16,6 +16,8 @@ from app.models.membership_page import MembershipPage
 from app.models.blog_author import BlogAuthor
 from app.models.blog_page_settings import BlogPageSettings
 from app.models.blog_post import BlogPost
+from app.models.treatment import Treatment
+from app.services.treatment_service import media_references as treatment_media_references, visible_treatments
 
 
 MEDIA_REFERENCE_PATTERN = re.compile(r"^/api/media/([1-9]\d*)$")
@@ -27,6 +29,7 @@ class MediaUsage:
     record_id: int
     field: str
     reference_type: str
+    publicly_visible: bool = True
 
 
 def media_reference_path(media_id: int) -> str:
@@ -150,9 +153,24 @@ def find_media_usage(db: Session, media_id: int) -> list[MediaUsage]:
             for field, value in _blog_post_references(content):
                 if parse_media_reference(value) == media_id:
                     usages.append(MediaUsage("blogs.post", post.id, field, reference_type))
+    visible_ids = set(db.scalars(visible_treatments().with_only_columns(Treatment.id)))
+    for treatment in db.scalars(select(Treatment)):
+        for content, reference_type in (
+            (treatment.draft_content, "draft"),
+            (treatment.published_content, "published"),
+        ):
+            if content is not None:
+                usages.extend(
+                    MediaUsage("treatments.master", treatment.id, field, reference_type, treatment.id in visible_ids)
+                    for field, reference in treatment_media_references(content)
+                    if reference == media_id
+                )
     return usages
 
 
 def is_media_published(db: Session, media_id: int) -> bool:
-    return any(usage.reference_type == "published" for usage in find_media_usage(db, media_id))
+    return any(
+        usage.reference_type == "published" and usage.publicly_visible
+        for usage in find_media_usage(db, media_id)
+    )
 

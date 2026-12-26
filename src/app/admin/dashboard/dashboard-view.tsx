@@ -106,13 +106,13 @@ const homepageCards = [
     image: null,
     icon: CircleHelp,
   },
-  // {
-  //   title: "Blogs",
-  //   description: "Manage website articles",
-  //   href: "/admin/blogs",
-  //   image: "/avail/home/blogs/skin-texture.png",
-  //   icon: FileText,
-  // },
+  {
+    title: "Blogs",
+    description: "Manage website articles",
+    href: "/admin/blogs",
+    image: "/avail/home/blogs/skin-texture.png",
+    icon: FileText,
+  },
   {
     title: "About Us",
     description: "Manage story and mission",
@@ -159,15 +159,25 @@ const navigation = [
     href: "/admin/membership-page",
     icon: Users,
   },
-  // {
-  //   label: "Blogs",
-  //   href: "/admin/blogs",
-  //   icon: FileText,
-  // },
+  {
+    label: "Blogs",
+    href: "/admin/blogs",
+    icon: FileText,
+  },
   {
     label: "Media Library",
     href: "/admin/media",
     icon: ImageIcon,
+  },
+  {
+    label: "Treatment Management",
+    href: "/admin/treatments",
+    icon: Layers,
+  },
+  {
+    label: "Treatment Categories",
+    href: "/admin/treatments/categories",
+    icon: Layers,
   },
 ];
 
@@ -202,11 +212,11 @@ function locationLinks(id: number) {
 // =====================================
 
 const quickActions = [
-  // {
-  //   label: "Create New Blog",
-  //   href: "/admin/blogs/new",
-  //   icon: FileText,
-  // },
+  {
+    label: "Create New Blog",
+    href: "/admin/blogs/new",
+    icon: FileText,
+  },
   {
     label: "Edit Homepage",
     href: "/admin/homepage/hero",

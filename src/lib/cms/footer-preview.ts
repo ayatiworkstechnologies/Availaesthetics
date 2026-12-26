@@ -33,11 +33,11 @@ export const footerBrandDescription =
 export const footerLocationLinks: FooterLink[] = [
   {
     label: "Katy",
-    href: "#our-locations",
+    href: "/#our-locations",
   },
   {
     label: "Cypress",
-    href: "#our-locations",
+    href: "/#our-locations",
   },
   {
     label: "Corpus Christi",
@@ -72,7 +72,7 @@ export const footerGroups: FooterGroup[] = [
     links: [
       {
         label: "Aesthetics",
-        href: "#explore-categories",
+        href: "/#explore-categories",
       },
       {
         label: "Wellness",

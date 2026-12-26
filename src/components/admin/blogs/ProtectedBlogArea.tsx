@@ -46,7 +46,7 @@ export default async function ProtectedBlogArea({ children }: { children: ReactN
               ["All Articles", "/admin/blogs"],
               ["Create Article", "/admin/blogs/new"],
               ["Categories", "/admin/blogs/categories"],
-              // ["Authors", "/admin/blogs/authors"],
+              ["Authors", "/admin/blogs/authors"],
               ["Blog Settings", "/admin/blogs/settings"],
               // ["Comments", "/admin/blogs/comments"],
             ].map(([label, href]) => (
