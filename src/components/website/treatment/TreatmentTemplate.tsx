@@ -149,8 +149,8 @@ function TreatmentCTA({
   if (!visibleCTA(show, label) || !label?.trim()) return null;
   const href = destination?.trim();
   return <div className={wrapperClassName}>
-    {mode === "published" && href?.startsWith("/") && validNavigationLink(href)
-      ? <a href={href} className={className}>{label}</a>
+    {mode === "published" && href && validNavigationLink(href)
+      ? <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{label}</a>
       : <button type="button" disabled data-cta-destination={destination ?? undefined} className={className}>{label}</button>}
   </div>;
 }
