@@ -17,6 +17,7 @@ from app.models.blog_author import BlogAuthor
 from app.models.blog_page_settings import BlogPageSettings
 from app.models.blog_post import BlogPost
 from app.models.treatment import Treatment
+from app.models.website_chrome import WebsiteChrome
 from app.services.treatment_service import media_references as treatment_media_references, visible_treatments
 
 
@@ -60,7 +61,9 @@ def _items(content: dict[str, Any], key: str) -> Iterable[tuple[int, dict[str, A
 
 
 def _references(module: str, content: dict[str, Any]) -> Iterable[tuple[str, Any]]:
-    if module == "homepage.hero":
+    if module == "website.chrome":
+        yield "logo", content.get("logo")
+    elif module == "homepage.hero":
         yield "imageSrc", content.get("imageSrc")
         yield "mobileImageSrc", content.get("mobileImageSrc")
     elif module == "homepage.categories":
@@ -124,6 +127,7 @@ MODEL_MODULES = (
     (AboutPage, "about"),
     (MembershipPage, "membership"),
     (BlogPageSettings, "blogs.settings"),
+    (WebsiteChrome, "website.chrome"),
 )
 
 

@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 
-import SiteHeader from "@/components/website/layout/SiteHeader";
-import SiteFooter from "@/components/website/layout/SiteFooter";
+import { PublicSiteFooter as SiteFooter, PublicSiteHeader as SiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 
 import TestimonialsSection from "@/components/website/home/TestimonialsSection";
 

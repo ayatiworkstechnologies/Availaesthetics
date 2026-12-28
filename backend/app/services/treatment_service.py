@@ -205,19 +205,50 @@ def transition(db: Session, treatment_id: int, action: str, expected: int, actor
     return _commit(db, row)
 
 
-def visible_treatments(main_slug: str | None = None, subcategory_slug: str | None = None):
-    child = aliased(TreatmentCategory)
-    root = aliased(TreatmentCategory)
-    query = (
+RESERVED_NAVIGATION_ROOTS = {"admin", "api", "avail", "_next", "blog", "about-us", "membership", "concerns", "locations", "dev"}
+
+
+def _visible_treatment_query(child, root):
+    return (
         select(Treatment).join(child, Treatment.published_subcategory_id == child.id)
         .join(root, child.parent_id == root.id)
         .where(Treatment.status == "published", Treatment.published_content.is_not(None),
                Treatment.published_content["is_active"].as_boolean().is_(True),
                child.is_active.is_(True), root.is_active.is_(True), root.parent_id.is_(None))
     )
+
+
+def visible_treatments(main_slug: str | None = None, subcategory_slug: str | None = None):
+    child = aliased(TreatmentCategory)
+    root = aliased(TreatmentCategory)
+    query = _visible_treatment_query(child, root)
     if main_slug is not None and subcategory_slug is not None:
         query = query.where(root.slug == main_slug, child.slug == subcategory_slug)
     return query
+
+
+def catalogue_navigation(db: Session):
+    child = aliased(TreatmentCategory)
+    root = aliased(TreatmentCategory)
+    name = Treatment.published_content["name"].as_string()
+    rows = db.execute(
+        _visible_treatment_query(child, root)
+        .with_only_columns(root.id, root.slug, root.name, child.slug, child.name, Treatment.slug, name)
+        .where(root.slug.not_in(RESERVED_NAVIGATION_ROOTS))
+        .order_by(root.display_order, root.name_key, root.id, child.display_order, child.name_key, child.id,
+                  Treatment.published_content["display_order"].as_integer(), func.lower(name), Treatment.id)
+    )
+    categories = {}
+    for main_id, main_slug, main_name, child_slug, child_name, treatment_slug, treatment_name in rows:
+        subcategories = categories.setdefault(main_slug, {"id": main_id, "label": main_name, "subcategories": {}})["subcategories"]
+        items = subcategories.setdefault(child_slug, {"label": child_name, "treatments": []})["treatments"]
+        items.append({"label": treatment_name, "href": f"/{main_slug}/{child_slug}/{treatment_slug}"})
+    return [
+        {"id": category["id"], "slug": slug, "label": category["label"], "subcategories": [
+            {"slug": sub_slug, **subcategory} for sub_slug, subcategory in category["subcategories"].items()
+        ]}
+        for slug, category in categories.items()
+    ]
 
 
 def _paginate(db: Session, query, order, page: int, page_size: int):

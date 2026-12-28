@@ -6,8 +6,7 @@ import { Suspense } from "react";
 import BlogCard from "@/components/website/blog/BlogCard";
 import BlogHero from "@/components/website/blog/BlogHero";
 import BlogPagination from "@/components/website/blog/BlogPagination";
-import SiteFooter from "@/components/website/layout/SiteFooter";
-import SiteHeader from "@/components/website/layout/SiteHeader";
+import { PublicSiteFooter as SiteFooter, PublicSiteHeader as SiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 import { BLOG_SITE_URL, getPublicBlogs, getPublicBlogSettings } from "@/lib/cms/public-blogs";
 
 type BlogSearchParams = Promise<{ page?: string | string[]; category?: string | string[]; archive?: string | string[] }>;

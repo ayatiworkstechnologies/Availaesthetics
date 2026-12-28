@@ -2,6 +2,7 @@ import { cache, Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import TreatmentTemplate from "@/components/website/treatment/TreatmentTemplate";
+import { PublicSiteFooter, PublicSiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 import { BLOG_SITE_URL } from "@/lib/cms/public-blogs";
 import type { PublishedTreatmentContent } from "@/app/admin/treatments/treatment-types";
 import { treatmentPublicEndpoint } from "@/lib/cms/public-treatments";
@@ -40,7 +41,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function Content({ params }: Props) {
-  return <TreatmentTemplate content={await load(params)} mode="published" />;
+  return <TreatmentTemplate content={await load(params)} mode="published"
+    header={<PublicSiteHeader />} footer={<PublicSiteFooter />} />;
 }
 
 export default function Page({ params }: Props) {

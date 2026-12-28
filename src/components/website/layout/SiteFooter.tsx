@@ -4,24 +4,24 @@
 import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { SocialIcon } from "./SocialIcon";
+import { MAX_FOOTER_COLUMNS, socialPlatforms, visibleSocial, visibleInOrder, type FooterSettings, type SocialSettings } from "@/lib/cms/website-chrome";
 
 import {
   footerBrandDescription,
   footerLocationLinks,
   footerGroups,
-  footerSocialLinks,
   type FooterLink,
-  type FooterSocialLink,
 } from "@/lib/cms/footer-preview";
 
 // =====================================
 // FOOTER LOGO
 // =====================================
 
-function FooterLogo({ homeHref }: { homeHref: string }) {
+function FooterLogo({ homeHref, settings }: { homeHref: string; settings?: FooterSettings }) {
   return (
     <Link
-      href={homeHref}
+      href={settings?.logo_href || homeHref}
       aria-label="Avail Aesthetics MD homepage"
       className="
         group relative block
@@ -38,15 +38,16 @@ function FooterLogo({ homeHref }: { homeHref: string }) {
     >
       {/* Original footer logo */}
       <Image
-        src="/avail/brand/footer-logo.svg"
-        alt="Avail Aesthetics MD"
+        src={settings?.logo ?? "/avail/brand/footer-logo.svg"}
+        unoptimized={Boolean(settings?.logo)}
+        alt={settings?.logo_alt ?? "Avail Aesthetics MD"}
         fill
         sizes="205px"
         className="object-contain object-left"
       />
 
       {/* White wordmark overlay */}
-      <Image
+      {!settings?.logo && <Image
         src="/avail/brand/logo.svg"
         alt=""
         aria-hidden="true"
@@ -60,7 +61,7 @@ function FooterLogo({ homeHref }: { homeHref: string }) {
         style={{
           clipPath: "inset(0 0 0 34%)",
         }}
-      />
+      />}
     </Link>
   );
 }
@@ -69,60 +70,6 @@ function FooterLogo({ homeHref }: { homeHref: string }) {
 // SOCIAL MEDIA ICONS
 // =====================================
 
-function SocialIcon({
-  platform,
-}: {
-  platform: FooterSocialLink["platform"];
-}) {
-  if (platform === "facebook") {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        className="h-[15px] w-[15px]"
-      >
-        <path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3-.1-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-    >
-      <rect
-        x="3"
-        y="3"
-        width="18"
-        height="18"
-        rx="5"
-      />
-
-      <circle
-        cx="12"
-        cy="12"
-        r="4"
-      />
-
-      <circle
-        cx="17.5"
-        cy="6.5"
-        r="1"
-        fill="currentColor"
-        stroke="none"
-      />
-    </svg>
-  );
-}
-
 // =====================================
 // SOCIAL LINK
 // =====================================
@@ -130,34 +77,21 @@ function SocialIcon({
 function SocialLink({
   social,
 }: {
-  social: FooterSocialLink;
+  social: SocialSettings["links"][number];
 }) {
-  const label =
-    social.platform === "facebook"
-      ? "Facebook"
-      : "Instagram";
+  const label = socialPlatforms[social.platform];
 
   const commonStyles = `
-    inline-flex h-[30px] w-[30px]
-    items-center justify-center
+    inline-grid size-[30px] shrink-0
+    place-items-center
     rounded-full
     border border-white/30
     text-white/75
     transition-all duration-300 ease-out
-    sm:h-[32px] sm:w-[32px]
+    sm:size-8
   `;
 
-  if (!social.href) {
-    return (
-      <span
-        title={`${label} link pending`}
-        aria-label={`${label} link pending`}
-        className={`${commonStyles} cursor-default`}
-      >
-        <SocialIcon platform={social.platform} />
-      </span>
-    );
-  }
+  if (!social.href) return null;
 
   return (
     <a
@@ -198,7 +132,7 @@ function FooterNavLink({
 }) {
   const baseStyles = `
     relative inline-block
-    max-w-full
+    max-w-full [overflow-wrap:anywhere]
     text-[12px]
     font-normal
     leading-[1.65]
@@ -292,6 +226,7 @@ function FooterColumn({
           font-semibold
           uppercase
           tracking-[0.13em]
+          [overflow-wrap:anywhere]
           text-white
           sm:text-[11px]
         "
@@ -301,9 +236,9 @@ function FooterColumn({
 
       {/* NAVIGATION LINKS */}
       <ul className="space-y-2.5">
-        {links.map((link) => (
+        {links.map((link, index) => (
           <li
-            key={link.label}
+            key={`${link.label}-${index}`}
             className="min-w-0"
           >
             <FooterNavLink link={link} />
@@ -320,12 +255,18 @@ function FooterColumn({
 
 type SiteFooterProps = {
   homeHref?: string;
+  locations?: FooterLink[];
+  settings?: FooterSettings;
+  social?: SocialSettings;
 };
 
 const subscribeToYear = () => () => {};
 
 export default function SiteFooter({
   homeHref = "/",
+  locations = footerLocationLinks,
+  settings,
+  social,
 }: SiteFooterProps) {
   // Keep server output deterministic while reading the browser year after
   // hydration. useSyncExternalStore avoids a state update inside an effect.
@@ -334,6 +275,22 @@ export default function SiteFooter({
     () => new Date().getFullYear(),
     () => 2026
   );
+
+  const groups = settings
+    ? visibleInOrder(settings.columns).slice(0, MAX_FOOTER_COLUMNS).map(column => ({
+      key: column.id, title: column.label, links: column.id === "locations" ? locations : visibleInOrder(column.links),
+    }))
+    : [{ key: "locations", title: "LOCATIONS", links: locations }, ...footerGroups.map(group => ({ key: group.title, ...group }))];
+  const socialLinks = settings?.social_visible === false ? [] : visibleSocial(social);
+  const creditHref = settings ? settings.credit_href : "https://ayatiworks.com/";
+  const Credit = creditHref ? "a" : "span";
+  const desktopGrid = [
+    "lg:grid-cols-1",
+    "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]",
+    "lg:grid-cols-[minmax(0,1.45fr)_repeat(2,minmax(0,1fr))]",
+    "lg:grid-cols-[minmax(0,1.45fr)_repeat(3,minmax(0,1fr))]",
+    "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.75fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.75fr)_minmax(0,1.1fr)]",
+  ][groups.length];
 
   return (
     <footer
@@ -363,20 +320,19 @@ export default function SiteFooter({
         ================================= */}
 
         <div
-          className="
+          className={`
             grid grid-cols-2
             gap-x-8 gap-y-10
 
             sm:gap-x-10
             sm:gap-y-12
 
-            lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.75fr)_minmax(0,1.1fr)]
             lg:gap-x-4
             lg:gap-y-0
 
-            xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.65fr)_minmax(0,0.75fr)_minmax(0,1.1fr)]
             xl:gap-x-5
-          "
+            ${desktopGrid}
+          `}
         >
           {/* =================================
               BRAND COLUMN
@@ -389,7 +345,7 @@ export default function SiteFooter({
               lg:pr-5
             "
           >
-            <FooterLogo homeHref={homeHref} />
+            <FooterLogo homeHref={homeHref} settings={settings} />
 
             <p
               className="
@@ -402,26 +358,13 @@ export default function SiteFooter({
                 sm:text-[12.5px]
               "
             >
-              {footerBrandDescription}
+              {settings?.description ?? footerBrandDescription}
             </p>
           </div>
 
-          {/* =================================
-              LOCATIONS COLUMN
-          ================================= */}
-
-          <FooterColumn
-            title="LOCATIONS"
-            links={footerLocationLinks}
-          />
-
-          {/* =================================
-              OTHER NAVIGATION COLUMNS
-          ================================= */}
-
-          {footerGroups.map((group) => (
+          {groups.map((group) => (
             <FooterColumn
-              key={group.title}
+              key={group.key}
               title={group.title}
               links={group.links}
             />
@@ -456,21 +399,18 @@ export default function SiteFooter({
               sm:text-[11px]
             "
           >
-            Copyright © {currentYear} Avail Aesthetics MD
-            {" – "}
-            All rights reserved.
-
-            <span className="hidden sm:inline">
-              {" | "}
-            </span>
-
+            {settings?.copyright_visible !== false && (
+              (settings?.copyright ?? "Copyright ? {year} Avail Aesthetics MD ? All rights reserved.")
+                .replaceAll("{year}", String(currentYear))
+            )}
+            {settings?.credit_visible !== false && <>
+            {settings?.copyright_visible !== false && <span className="hidden sm:inline">{" | "}</span>}
             <span className="block sm:inline">
               Designed by{" "}
-              <a
-                href="https://ayatiworks.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Visit AYATIWORKS website"
+              <Credit
+                href={creditHref ?? undefined}
+                target={creditHref?.startsWith("https://") ? "_blank" : undefined}
+                rel={creditHref?.startsWith("https://") ? "noopener noreferrer" : undefined}
                 className="
       inline-block
       cursor-pointer
@@ -490,9 +430,10 @@ export default function SiteFooter({
       focus-visible:outline-[#83DCE5]
     "
               >
-                AYATIWORKS
-              </a>
+                {settings?.credit_label ?? "AYATIWORKS"}
+              </Credit>
             </span>
+            </>}
           </p>
 
           {/* SOCIAL ICONS */}
@@ -502,7 +443,7 @@ export default function SiteFooter({
               items-center gap-2
             "
           >
-            {footerSocialLinks.map((social) => (
+            {socialLinks.map((social) => (
               <SocialLink
                 key={social.platform}
                 social={social}

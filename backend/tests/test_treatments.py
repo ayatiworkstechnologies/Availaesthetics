@@ -131,6 +131,8 @@ def test_category_public_route_reads_only_the_current_publication(api):
     assert created.status_code == 201
     url = f"{ADMIN}/{created.json()['id']}"
     public = f"{PUBLIC}/main/child/sample"
+    navigation = f"{PUBLIC}/catalogue/navigation"
+    assert client.get(navigation).json() == []
     assert client.get(public).status_code == 404
     assert client.post(f"{url}/publish", headers=ORIGIN, json={"expected_version": 1}).status_code == 200
     response = client.get(public)
@@ -138,25 +140,50 @@ def test_category_public_route_reads_only_the_current_publication(api):
     assert list(response.json()["sections"]) == ["final_cta"]
     assert response.json()["seo"]["canonical_url"] == "/main/child/sample"
     assert response.json()["seo"]["social_image_id"] == media.id
+    assert client.get(navigation).json() == [{
+        "id": root.id, "slug": "main", "label": "Main", "subcategories": [{
+            "slug": "child", "label": "Child", "treatments": [{"label": "Sample", "href": "/main/child/sample"}],
+        }],
+    }]
     assert "draft_content" not in response.json()
     assert client.get(f"{PUBLIC}/other/child/sample").status_code == 404
     assert client.get(f"{PUBLIC}/main/other/sample").status_code == 404
 
     draft["seo"]["meta_title"] = "Updated SEO"
+    draft["name"] = "Updated treatment"
     assert client.put(url, headers=ORIGIN, json={"expected_version": 2, "content": draft}).status_code == 200
     assert client.get(public).json()["seo"]["meta_title"] == "Published SEO"
+    assert client.get(navigation).json()[0]["subcategories"][0]["treatments"][0]["label"] == "Sample"
     assert client.get(f"{url}/preview").json()["content"]["seo"]["meta_title"] == "Updated SEO"
     assert client.post(f"{url}/publish", headers=ORIGIN, json={"expected_version": 3}).status_code == 200
     assert client.get(public).json()["seo"]["meta_title"] == "Updated SEO"
+    assert client.get(navigation).json()[0]["subcategories"][0]["treatments"][0]["label"] == "Updated treatment"
 
     root.is_active = False
     db.commit()
     assert client.get(public).status_code == 404
+    assert client.get(navigation).json() == []
     root.is_active = True
     db.commit()
     for action, version, status in [("unpublish", 4, 404), ("publish", 5, 200), ("archive", 6, 404)]:
         assert client.post(f"{url}/{action}", headers=ORIGIN, json={"expected_version": version}).status_code == 200
         assert client.get(public).status_code == status
+        assert bool(client.get(navigation).json()) == (status == 200)
+
+
+def test_catalogue_navigation_uses_published_display_order(api):
+    app, client, _, admin, _, _, child, _ = api
+    app.dependency_overrides[get_current_admin] = lambda: admin
+    navigation = f"{PUBLIC}/catalogue/navigation"
+    for slug, order, active in (("first-created", 30, True), ("second-created", 10, True), ("inactive", 0, False)):
+        created = client.post(ADMIN, headers=ORIGIN, json={
+            "content": content(child.id, name=slug, slug=slug, display_order=order, is_active=active),
+        })
+        assert created.status_code == 201
+        url = f"{ADMIN}/{created.json()['id']}"
+        assert client.post(f"{url}/publish", headers=ORIGIN, json={"expected_version": 1}).status_code == 200
+    items = client.get(navigation).json()[0]["subcategories"][0]["treatments"]
+    assert [item["label"] for item in items] == ["second-created", "first-created"]
 
 
 def test_save_and_publish_without_short_description(api):

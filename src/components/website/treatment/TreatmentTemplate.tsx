@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import SharedEnquiryForm from "./SharedEnquiryForm";
 import { normalizeTreatment, orderedSteps, validNavigationLink, visibleCTA } from "@/app/admin/treatments/treatment-types";
 import SiteHeader from "@/components/website/layout/SiteHeader";
@@ -1993,7 +1993,7 @@ function TreatmentScheduleCTA({ draft, mode }: { draft?: Sections["final_cta"]; 
 ======================================== */
 
 type TreatmentTemplateProps =
-  | { mode: "published"; content: PublishedTreatmentContent }
+  | { mode: "published"; content: PublishedTreatmentContent; header: ReactNode; footer: ReactNode }
   | { mode: "draft"; content: TreatmentContent }
   | { mode: "static"; content?: never };
 
@@ -2002,7 +2002,7 @@ export default function TreatmentTemplate(props: TreatmentTemplateProps) {
   const sections = props.mode === "published" ? props.content.sections
     : props.mode === "draft" ? normalizeTreatment(props.content).sections : undefined;
   return <>
-    <SiteHeader />
+    {props.mode === "published" ? props.header : <SiteHeader />}
     <main className="bg-white">
       {(!sections || sections.hero?.enabled) && <TreatmentHero mode={mode} draft={sections?.hero} name={content?.name} />}
       {(!sections || sections.overview?.enabled) && <TreatmentOverview mode={mode} draft={sections?.overview} />}
@@ -2013,7 +2013,7 @@ export default function TreatmentTemplate(props: TreatmentTemplateProps) {
       {(!sections || sections.getting_started?.enabled) && <TreatmentEnquiry mode={mode} draft={sections?.getting_started} />}
       {(!sections || sections.faq?.enabled) && <TreatmentFAQ draft={sections?.faq} />}
       {(!sections || sections.final_cta?.enabled) && <TreatmentScheduleCTA mode={mode} draft={sections?.final_cta} />}
-      <SiteFooter />
+      {props.mode === "published" ? props.footer : <SiteFooter />}
     </main>
   </>;
 }

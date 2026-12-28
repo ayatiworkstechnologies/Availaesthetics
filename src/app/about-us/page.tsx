@@ -3,8 +3,7 @@ import { io } from "next/cache";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
-import SiteFooter from "@/components/website/layout/SiteFooter";
-import SiteHeader from "@/components/website/layout/SiteHeader";
+import { PublicSiteFooter as SiteFooter, PublicSiteHeader as SiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 
 // Published CMS content is intentionally resolved before rendering this page.
 export const instant = false;

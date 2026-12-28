@@ -81,6 +81,11 @@ def get_public(slug: str, db: Session = Depends(get_db)):
     return service.public_detail(db, row)
 
 
+@public_router.get("/catalogue/navigation")
+def get_catalogue_navigation(db: Session = Depends(get_db)):
+    return service.catalogue_navigation(db)
+
+
 @public_router.get("/{main_slug}/{subcategory_slug}/{slug}")
 def get_public_by_category(main_slug: str, subcategory_slug: str, slug: str, db: Session = Depends(get_db)):
     row = db.scalar(service.visible_treatments(main_slug, subcategory_slug).where(Treatment.slug == slug))

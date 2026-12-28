@@ -129,6 +129,11 @@ const homepageCards = [
   },
 ];
 
+const websiteManagement = [
+  { title: "Header Management", description: "Manage the shared header and navigation", href: "/admin/header", image: "/avail/brand/logo.svg", icon: Layers },
+  { title: "Footer Management", description: "Manage footer columns, links and credits", href: "/admin/footer", image: "/avail/brand/footer-logo.svg", icon: Layers },
+];
+
 // =====================================
 // SIDEBAR NAVIGATION
 // =====================================
@@ -456,6 +461,19 @@ export default function DashboardView({
                 </Link>
               );
             }
+          )}
+          {!location && (
+            <div className="mt-3 border-t border-white/10 pt-3" aria-label="Website Management" role="group">
+              {!compact && <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/50">Website Management</p>}
+              {websiteManagement.map(({ title, href, icon: Icon }) => (
+                <Link key={href} href={href} title={title} aria-label={title}
+                  onClick={() => { if (mobile) drawerRef.current?.close(); }}
+                  className={`flex min-h-[46px] items-center gap-3 rounded-xl text-[13px] font-medium text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#79B8B9] ${compact ? "justify-center px-2" : "px-3.5"}`}>
+                  <Icon size={19} aria-hidden="true" className="shrink-0" />
+                  {!compact && title}
+                </Link>
+              ))}
+            </div>
           )}
         </nav>
       </>
@@ -895,7 +913,7 @@ export default function DashboardView({
                 {/* CMS Cards */}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
-                  {homepageCards.map((card) => {
+                  {[...homepageCards, ...websiteManagement].map((card) => {
                     const Icon = card.icon;
 
                     return (

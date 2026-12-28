@@ -25,3 +25,4 @@ from app.models.blog_author import BlogAuthor
 from app.models.blog_post import BlogPost
 from app.models.blog_comment import BlogComment
 from app.models.blog_page_settings import BlogPageSettings
+from app.models.website_chrome import WebsiteChrome

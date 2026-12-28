@@ -2,8 +2,7 @@
 import { Suspense } from "react";
 import { unstable_rethrow } from "next/navigation";
 
-import SiteHeader from "@/components/website/layout/SiteHeader";
-import SiteFooter from "@/components/website/layout/SiteFooter";
+import { PublicSiteFooter as SiteFooter, PublicSiteHeader as SiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 
 import HeroSection from "@/components/website/home/HeroSection";
 import ExploreByCategory from "@/components/website/home/ExploreByCategory";

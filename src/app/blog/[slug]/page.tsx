@@ -11,8 +11,7 @@ import BlogContentRenderer from "@/components/website/blog/BlogContentRenderer";
 import BlogHero from "@/components/website/blog/BlogHero";
 import BlogSidebar from "@/components/website/blog/BlogSidebar";
 import BlogSocialShare from "@/components/website/blog/BlogSocialShare";
-import SiteFooter from "@/components/website/layout/SiteFooter";
-import SiteHeader from "@/components/website/layout/SiteHeader";
+import { PublicSiteFooter as SiteFooter, PublicSiteHeader as SiteHeader } from "@/components/website/layout/PublicSiteNavigation";
 import { BLOG_SITE_URL, canonicalBlogUrl, getPublicBlog, getPublicBlogComments, getPublicBlogSettings, getPublicBlogSidebar } from "@/lib/cms/public-blogs";
 
 const loadArticle = cache(getPublicBlog);

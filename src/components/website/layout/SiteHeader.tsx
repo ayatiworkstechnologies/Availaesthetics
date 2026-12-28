@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -10,25 +9,26 @@ import {
 
 import Image from "next/image";
 import Link from "next/link";
+import { SocialIcon } from "./SocialIcon";
 
-import {
-    aestheticsMenu,
-    clinicNames,
-} from "@/lib/cms/homepage-preview";
+import { socialPlatforms, validEmail, validPhone, visibleSocial, visibleInOrder, type HeaderSettings, type SocialSettings } from "@/lib/cms/website-chrome";
+import { footerLocationLinks } from "@/lib/cms/footer-preview";
+import type { MainWebsiteNavigation, NavigationLink, TreatmentSubcategory } from "@/lib/cms/navigation-types";
 
 // ----------------------------------------
 // Types and navigation configuration
 // ----------------------------------------
 
-type MenuKey = "aesthetics" | "wellness" | "locations";
+type MenuKey = string;
 
 type NavigationItem = {
+    id?: string;
     label: string;
     href?: string | null;
     menu?: MenuKey;
 };
 
-const navigation: NavigationItem[] = [
+const defaultNavigation: NavigationItem[] = [
     { label: "AESTHETICS", menu: "aesthetics" },
     { label: "WELLNESS", menu: "wellness" },
     { label: "CONCERNS", href: null },
@@ -110,54 +110,26 @@ function CloseIcon() {
     );
 }
 
-function FacebookIcon() {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="h-3.5 w-3.5"
-        >
-            <path d="M13.5 21v-8h2.8l.4-3.2h-3.2V7.7c0-.9.3-1.5 1.6-1.5h1.7V3.3c-.3 0-1.3-.1-2.5-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7V13h2.9v8h3.6Z" />
-        </svg>
-    );
-}
-
-function InstagramIcon() {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-3.5 w-3.5"
-        >
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <path d="M17.5 6.5h.01" />
-        </svg>
-    );
-}
-
-// ----------------------------------------
-// Desktop Aesthetics Mega-Menu
-// ----------------------------------------
-
-function AestheticsMegaMenu({
+function TreatmentMegaMenu({
+    categories,
+    label,
     selectedCategory,
     onCategoryChange,
+    onNavigate,
 }: {
+    categories: TreatmentSubcategory[];
+    label: string;
+    onNavigate: () => void;
     selectedCategory: number;
     onCategoryChange: (index: number) => void;
 }) {
     const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
     const activeCategory =
-        aestheticsMenu[selectedCategory] ??
-        aestheticsMenu[0];
+        categories[selectedCategory] ??
+        categories[0];
+
+    if (!activeCategory) return <p className="px-9 py-8 text-sm text-slate-500">No published treatments available.</p>;
 
     function handleCategoryKeyDown(
         event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -166,15 +138,15 @@ function AestheticsMegaMenu({
         let nextIndex = index;
 
         if (event.key === "ArrowRight") {
-            nextIndex = (index + 1) % aestheticsMenu.length;
+            nextIndex = (index + 1) % categories.length;
         } else if (event.key === "ArrowLeft") {
             nextIndex =
-                (index - 1 + aestheticsMenu.length) %
-                aestheticsMenu.length;
+                (index - 1 + categories.length) %
+                categories.length;
         } else if (event.key === "Home") {
             nextIndex = 0;
         } else if (event.key === "End") {
-            nextIndex = aestheticsMenu.length - 1;
+            nextIndex = categories.length - 1;
         } else {
             return;
         }
@@ -190,10 +162,10 @@ function AestheticsMegaMenu({
             {/* CATEGORY TABS */}
             <div
                 role="tablist"
-                aria-label="Aesthetics treatment categories"
-                className="grid grid-cols-5 gap-x-4 border-b border-[#0B253B]/10 xl:gap-x-6"
+                aria-label={`${label} treatment categories`}
+                className="grid grid-cols-4 gap-x-4 2xl:grid-cols-5 border-b border-[#0B253B]/10 xl:gap-x-6"
             >
-                {aestheticsMenu.map((category, index) => {
+                {categories.map((category, index) => {
                     const isActive = selectedCategory === index;
 
                     return (
@@ -220,7 +192,7 @@ function AestheticsMegaMenu({
                             onKeyDown={(event) =>
                                 handleCategoryKeyDown(event, index)
                             }
-                            className="group flex h-[58px] min-w-0 cursor-pointer items-center justify-start text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#0B253B]"
+                            className="group flex min-h-[58px] min-w-0 cursor-pointer items-center justify-start text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#0B253B]"
                         >
                             {/* Label-sized active underline */}
                             <span
@@ -229,7 +201,7 @@ function AestheticsMegaMenu({
                                     : "text-[#64748B] group-hover:text-[#0B253B]"
                                     }`}
                             >
-                                <span>{category.label}</span>
+                                <span className="break-words [overflow-wrap:anywhere]">{category.label}</span>
 
                                 <span
                                     aria-hidden="true"
@@ -254,16 +226,18 @@ function AestheticsMegaMenu({
             >
                 <div
                     key={activeCategory.label}
-                    className="grid w-full max-w-[510px] grid-flow-col grid-cols-2 grid-rows-4 gap-x-9 gap-y-3 motion-safe:animate-[availMenuReveal_250ms_ease-out]"
+                    className="grid w-full max-w-[510px] grid-cols-2 gap-x-9 gap-y-3 motion-safe:animate-[availMenuReveal_250ms_ease-out]"
                 >
                     {activeCategory.treatments.map((treatment) => (
-                        <span
-                            key={treatment}
-                            title="Treatment page pending CMS URL"
-                            className="inline-flex min-h-6 w-fit items-center text-[12px] leading-5 text-[#222222] xl:text-[13px]"
+                        <Link
+                            key={treatment.href}
+                            href={treatment.href}
+                            prefetch={false}
+                            onClick={onNavigate}
+                            className="inline-flex min-h-8 w-fit items-center text-[12px] leading-5 text-[#222222] [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 xl:text-[13px]"
                         >
-                            <span>{treatment}</span>
-                        </span>
+                            {treatment.label}
+                        </Link>
                     ))}
                 </div>
             </div>
@@ -275,13 +249,14 @@ function AestheticsMegaMenu({
 // Mobile Aesthetics Category Accordion
 // ----------------------------------------
 
-function MobileAestheticsMenu() {
+function MobileTreatmentMenu({ categories, onNavigate }: { categories: TreatmentSubcategory[]; onNavigate: () => void }) {
     const [activeCategory, setActiveCategory] =
         useState<number | null>(0);
 
     return (
         <div className="pb-4 pl-3">
-            {aestheticsMenu.map((category, index) => {
+            {categories.length === 0 && <p className="py-3 text-sm text-slate-500">No published treatments available.</p>}
+            {categories.map((category, index) => {
                 const expanded = activeCategory === index;
 
                 return (
@@ -301,7 +276,7 @@ function MobileAestheticsMenu() {
                                 : "text-slate-500 hover:text-[#0B253B]"
                                 }`}
                         >
-                            <span>{category.label}</span>
+                            <span className="break-words [overflow-wrap:anywhere]">{category.label}</span>
                             <ChevronIcon open={expanded} />
                         </button>
 
@@ -311,13 +286,15 @@ function MobileAestheticsMenu() {
                                 className="space-y-1 pb-4 pl-3 motion-safe:animate-[availMenuReveal_250ms_ease-out]"
                             >
                                 {category.treatments.map((treatment) => (
-                                    <span
-                                        key={treatment}
-                                        title="Treatment page pending CMS URL"
-                                        className="block py-2 text-sm text-[#222222]"
+                                    <Link
+                                        key={treatment.href}
+                                        href={treatment.href}
+                                        prefetch={false}
+                                        onClick={onNavigate}
+                                        className="flex min-h-11 items-center py-2 text-sm text-[#222222] [overflow-wrap:anywhere] hover:underline focus-visible:outline-2"
                                     >
-                                        {treatment}
-                                    </span>
+                                        {treatment.label}
+                                    </Link>
                                 ))}
                             </div>
                         )}
@@ -332,7 +309,25 @@ function MobileAestheticsMenu() {
 // Main Site Header
 // ----------------------------------------
 
-export default function SiteHeader() {
+function LocationLink({ location, className, onClick, children }: {
+    location: NavigationLink;
+    className: string;
+    onClick?: () => void;
+    children: React.ReactNode;
+}) {
+    return location.href
+        ? <Link href={location.href} onClick={onClick} className={className}>{children}</Link>
+        : <span className={className}>{children}</span>;
+}
+
+const approvedNavigation: MainWebsiteNavigation = { treatments: [], locations: footerLocationLinks };
+
+export default function SiteHeader({ data = approvedNavigation, loading = false, settings, social }: {
+    settings?: HeaderSettings;
+    social?: SocialSettings;
+    data?: MainWebsiteNavigation;
+    loading?: boolean;
+}) {
     const headerRef = useRef<HTMLElement>(null);
 
     const [desktopMenu, setDesktopMenu] =
@@ -351,12 +346,22 @@ export default function SiteHeader() {
         useState<MenuKey | null>(null);
 
     const isDesktopMenuOpen = desktopMenu !== null;
+    const desktopBranch = data.treatments.find(({ slug }) => slug === renderedDesktopMenu);
+    const locations = data.locations;
+    const navigation: NavigationItem[] = settings ? visibleInOrder(settings.navigation).map(item => {
+        const legacySlug = item.category_slug ?? (item.id === "aesthetics" || item.id === "wellness" ? item.id : undefined);
+        const branch = data.treatments.find(category => item.category_id ? category.id === item.category_id : category.slug === legacySlug);
+        return { ...item, menu: item.id === "locations" ? "locations" : branch?.slug };
+    }) : defaultNavigation;
+    const socialLinks = settings?.social_visible === false ? [] : visibleSocial(social);
+    const email = settings?.email_visible && settings.email && validEmail(settings.email) ? settings.email : null;
+    const phone = settings?.phone_visible && settings.phone && validPhone(settings.phone) ? settings.phone : null;
+    const ctaHref = settings?.cta_href || undefined;
+    const HeaderButton = ctaHref ? "a" : "span";
 
     function openDesktopMenu(menu: MenuKey) {
-        if (
-            menu === "aesthetics" &&
-            desktopMenu !== "aesthetics"
-        ) {
+        if (loading) return;
+        if (menu !== renderedDesktopMenu) {
             setSelectedCategory(0);
         }
 
@@ -378,8 +383,12 @@ export default function SiteHeader() {
 
     // Close navigation on Escape and outside clicks
     useEffect(() => {
+        const ownerDocument = headerRef.current?.ownerDocument ?? document;
         function onKeyDown(event: KeyboardEvent) {
             if (event.key === "Escape") {
+                headerRef.current?.querySelector<HTMLButtonElement>(
+                    'button[aria-expanded="true"][aria-controls="avail-desktop-megamenu"], button[aria-expanded="true"][aria-controls="avail-mobile-menu"]'
+                )?.focus();
                 setDesktopMenu(null);
                 setMobileSection(null);
                 setMobileOpen(false);
@@ -399,16 +408,16 @@ export default function SiteHeader() {
             }
         }
 
-        document.addEventListener("keydown", onKeyDown);
-        document.addEventListener("pointerdown", onPointerDown);
+        ownerDocument.addEventListener("keydown", onKeyDown);
+        ownerDocument.addEventListener("pointerdown", onPointerDown);
 
         return () => {
-            document.removeEventListener(
+            ownerDocument.removeEventListener(
                 "keydown",
                 onKeyDown
             );
 
-            document.removeEventListener(
+            ownerDocument.removeEventListener(
                 "pointerdown",
                 onPointerDown
             );
@@ -419,6 +428,7 @@ export default function SiteHeader() {
 
         <header
             ref={headerRef}
+            aria-busy={loading}
             className="sticky top-0 z-[100] w-full bg-white text-[#0B253B] shadow-[0_2px_12px_rgba(11,37,59,0.06)]"
         >
 
@@ -437,24 +447,24 @@ export default function SiteHeader() {
       `}</style>
 
             {/* TOP NAVY LOCATION BAR */}
-            <div className="bg-[#0B253B] text-white">
-                <div className="mx-auto flex min-h-12 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-[10px] font-semibold uppercase tracking-[0.03em] sm:text-[11px]">
-                        <span>LOCATIONS:</span>
+            {settings?.top_visible !== false && (settings?.locations_visible !== false || email || phone || socialLinks.length > 0) && <div className="bg-[#0B253B] text-white">
+                <div className="mx-auto flex min-h-12 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-0 px-4 text-[10px] font-semibold leading-4 tracking-[0.03em] sm:px-6 sm:text-[11px] lg:px-8">
+                    {settings?.locations_visible !== false && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 py-2 uppercase [overflow-wrap:anywhere]">
+                        <span>{settings?.top_heading ?? "LOCATIONS:"}</span>
 
-                        {clinicNames.map((name, index) => (
+                        {locations.map((location, index) => (
                             <span
-                                key={name}
+                                key={location.label}
                                 className="inline-flex items-center gap-2"
                             >
-                                <Link
-                                    href="/#our-locations"
+                                <LocationLink
+                                    location={location}
                                     className="cursor-pointer transition-colors duration-200 hover:text-[#9AEFF0] hover:underline"
                                 >
-                                    {name.toUpperCase()}
-                                </Link>
+                                    {location.label.toUpperCase()}
+                                </LocationLink>
 
-                                {index < clinicNames.length - 1 && (
+                                {index < locations.length - 1 && (
                                     <span
                                         aria-hidden="true"
                                         className="font-normal text-white/50"
@@ -464,23 +474,20 @@ export default function SiteHeader() {
                                 )}
                             </span>
                         ))}
-                    </div>
+                    </div>}
 
-                    {/* Decorative SVG icons until social URLs exist */}
-                    <div
-                        aria-hidden="true"
-                        className="hidden shrink-0 items-center gap-2 sm:flex"
-                    >
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/35">
-                            <FacebookIcon />
-                        </span>
-
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/35">
-                            <InstagramIcon />
-                        </span>
-                    </div>
+                    {(email || phone) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-1 py-2 md:flex-1 md:justify-center">
+                        {email && <a href={`mailto:${email}`} className="break-all hover:underline">{email}</a>}
+                        {phone && <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="hover:underline">{phone}</a>}
+                    </div>}
+                    {socialLinks.length > 0 && <div className="ml-auto flex shrink-0 items-center gap-2 py-2">
+                        {socialLinks.map(item => <a key={item.platform} href={item.href ?? undefined} aria-label={socialPlatforms[item.platform]} target="_blank" rel="noopener noreferrer"
+                            className="grid size-6 shrink-0 place-items-center rounded-full border border-white/35 hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <SocialIcon platform={item.platform} />
+                        </a>)}
+                    </div>}
                 </div>
-            </div>
+            </div>}
 
             {/* MAIN WHITE HEADER */}
             <div
@@ -500,25 +507,26 @@ export default function SiteHeader() {
 
                     {/* ORIGINAL LOGO */}
                     <Link
-                        href="/"
+                        href={settings?.logo_href ?? "/"}
                         aria-label="Avail Aesthetics MD home"
                         onMouseEnter={() => setDesktopMenu(null)}
                         className="shrink-0 cursor-pointer"
                     >
                         <Image
-                            src="/avail/brand/logo.svg"
-                            alt="Avail Aesthetics MD"
+                            src={settings?.logo ?? "/avail/brand/logo.svg"}
+                            unoptimized={Boolean(settings?.logo)}
+                            alt={settings?.logo_alt ?? "Avail Aesthetics MD"}
                             width={140}
                             height={55}
                             priority
-                            className="h-auto w-[112px] object-contain sm:w-[135px]"
+                            className="h-auto max-h-[55px] w-[112px] object-contain sm:w-[135px]"
                         />
                     </Link>
 
                     {/* DESKTOP NAVIGATION */}
                     <nav
                         aria-label="Main navigation"
-                        className="hidden items-center gap-4 xl:flex xl:gap-6"
+                        className="hidden min-w-0 flex-wrap items-center justify-center gap-x-4 xl:flex xl:gap-x-6"
                     >
                         {navigation.map((item) => {
                             // Dropdown navigation
@@ -528,8 +536,9 @@ export default function SiteHeader() {
 
                                 return (
                                     <button
-                                        key={item.label}
+                                        key={item.id ?? item.label}
                                         type="button"
+                                        disabled={loading}
                                         aria-expanded={expanded}
                                         aria-controls="avail-desktop-megamenu"
                                         onMouseEnter={() =>
@@ -541,7 +550,7 @@ export default function SiteHeader() {
                                         onClick={() =>
                                             openDesktopMenu(menu)
                                         }
-                                        className="group relative inline-flex min-h-12 cursor-pointer items-center whitespace-nowrap text-xs font-semibold tracking-[0.025em] text-[#0B253B] transition-colors duration-200 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B253B]"
+                                        className="group relative inline-flex min-h-12 cursor-pointer items-center max-w-full text-xs font-semibold [overflow-wrap:anywhere] tracking-[0.025em] text-[#0B253B] transition-colors duration-200 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B253B]"
                                     >
                                         <span className="relative inline-flex items-center gap-1.5 py-3">
                                             {item.label}
@@ -565,9 +574,9 @@ export default function SiteHeader() {
                             if (!item.href) {
                                 return (
                                     <span
-                                        key={item.label}
+                                        key={item.id ?? item.label}
                                         title={`${item.label} page pending CMS URL`}
-                                        className="inline-flex min-h-12 items-center whitespace-nowrap text-xs font-semibold tracking-[0.025em] text-[#0B253B]"
+                                        className="inline-flex min-h-12 items-center max-w-full text-xs font-semibold [overflow-wrap:anywhere] tracking-[0.025em] text-[#0B253B]"
                                     >
                                         {item.label}
                                     </span>
@@ -576,10 +585,10 @@ export default function SiteHeader() {
 
                             return (
                                 <Link
-                                    key={item.label}
+                                    key={item.id ?? item.label}
                                     href={item.href}
                                     onMouseEnter={() => setDesktopMenu(null)}
-                                    className="group relative inline-flex min-h-12 cursor-pointer items-center whitespace-nowrap text-xs font-semibold tracking-[0.025em] text-[#0B253B] transition-colors duration-200 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B253B]"
+                                    className="group relative inline-flex min-h-12 cursor-pointer items-center max-w-full text-xs font-semibold [overflow-wrap:anywhere] tracking-[0.025em] text-[#0B253B] transition-colors duration-200 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B253B]"
                                 >
                                     {item.label}
 
@@ -594,17 +603,20 @@ export default function SiteHeader() {
 
                     {/* HEADER ACTIONS */}
                     <div className="flex shrink-0 items-center gap-3">
-                        {/* Keep inactive until the real EMR URL exists */}
-                        <span
-                            title="Booking URL is not configured yet"
-                            className="hidden min-h-11 cursor-default items-center justify-center rounded-full bg-[#0B253B] px-6 text-xs font-semibold text-white sm:inline-flex"
+                        {settings?.cta_visible !== false && <HeaderButton
+                            href={ctaHref}
+                            title={ctaHref ? undefined : "Booking URL is not configured yet"}
+                            target={ctaHref?.toLowerCase().startsWith("https://") ? "_blank" : undefined}
+                            rel={ctaHref?.toLowerCase().startsWith("https://") ? "noopener noreferrer" : undefined}
+                            className="hidden min-h-11 items-center justify-center rounded-full bg-[#0B253B] px-6 text-center text-xs font-semibold text-white [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex xl:max-w-48"
                         >
-                            Book Now
-                        </span>
+                            {settings?.cta_label ?? "Book Now"}
+                        </HeaderButton>}
 
                         {/* MOBILE MENU TOGGLE */}
                         <button
                             type="button"
+                            disabled={loading}
                             aria-label={
                                 mobileOpen
                                     ? "Close navigation"
@@ -629,32 +641,24 @@ export default function SiteHeader() {
 
                 {/* DESKTOP FLOATING MEGA-MENU */}
                 <div
-                    id="avail-desktop-megamenu"
+                    id="avail-desktop-megamenu" data-preview-panel=""
                     aria-hidden={!isDesktopMenuOpen}
+                    inert={!isDesktopMenuOpen}
                     className={`absolute inset-x-0 top-full z-50 hidden px-4 pt-2 transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none sm:px-6 xl:block xl:px-8 ${isDesktopMenuOpen
                         ? "visible pointer-events-auto translate-y-0 opacity-100"
                         : "invisible pointer-events-none -translate-y-2 opacity-0"
                         }`}
                 >
-                    <div className="mx-auto max-w-[1440px] overflow-hidden rounded-xl border border-[#0B253B]/10 bg-white shadow-[0_20px_55px_rgba(11,37,59,0.16)]">
-                        {renderedDesktopMenu === "aesthetics" && (
-                            <AestheticsMegaMenu
+                    <div className="mx-auto max-w-[1440px] max-h-[calc(100dvh-145px)] overflow-y-auto overscroll-contain rounded-xl border border-[#0B253B]/10 bg-white shadow-[0_20px_55px_rgba(11,37,59,0.16)]">
+                        {renderedDesktopMenu && renderedDesktopMenu !== "locations" && (
+                            <TreatmentMegaMenu
+                                key={renderedDesktopMenu}
+                                label={desktopBranch?.label ?? renderedDesktopMenu}
+                                categories={desktopBranch?.subcategories ?? []}
                                 selectedCategory={selectedCategory}
                                 onCategoryChange={setSelectedCategory}
+                                onNavigate={closeMenus}
                             />
-                        )}
-
-                        {renderedDesktopMenu === "wellness" && (
-                            <div className="px-9 py-9">
-                                <h3 className="text-sm font-semibold text-[#0B253B]">
-                                    WELLNESS
-                                </h3>
-
-                                <p className="mt-3 text-sm text-slate-500">
-                                    Wellness categories will be connected
-                                    to the approved CMS menu.
-                                </p>
-                            </div>
                         )}
 
                         {renderedDesktopMenu === "locations" && (
@@ -664,17 +668,17 @@ export default function SiteHeader() {
                                 </h3>
 
                                 <div className="mt-5 grid grid-cols-3 gap-4">
-                                    {clinicNames.map((name) => (
-                                        <Link
-                                            key={name}
-                                            href="/#our-locations"
+                                    {locations.map((location) => (
+                                        <LocationLink
+                                            key={location.label}
+                                            location={location}
                                             onClick={closeMenus}
                                             className="group flex cursor-pointer items-center justify-between rounded-lg border border-[#0B253B]/10 px-5 py-4 text-sm font-medium text-[#0B253B] transition-colors duration-200 hover:bg-[#0B253B]/5"
                                         >
-                                            {name}
+                                            {location.label}
 
-                                            <ArrowRightIcon />
-                                        </Link>
+                                            {location.href && <ArrowRightIcon />}
+                                        </LocationLink>
                                     ))}
                                 </div>
                             </div>
@@ -685,7 +689,7 @@ export default function SiteHeader() {
                 {/* RESPONSIVE MOBILE NAVIGATION */}
                 {mobileOpen && (
                     <div
-                        id="avail-mobile-menu"
+                        id="avail-mobile-menu" data-preview-panel=""
                         className="border-t border-[#0B253B]/10 bg-white motion-safe:animate-[availMenuReveal_250ms_ease-out] xl:hidden"
                     >
                         <nav
@@ -697,7 +701,7 @@ export default function SiteHeader() {
                                 if (!item.menu && item.href) {
                                     return (
                                         <Link
-                                            key={item.label}
+                                            key={item.id ?? item.label}
                                             href={item.href}
                                             onClick={closeMenus}
                                             className="flex min-h-14 cursor-pointer items-center border-b border-[#0B253B]/10 text-sm font-semibold transition-colors duration-200 hover:text-slate-500"
@@ -710,7 +714,7 @@ export default function SiteHeader() {
                                 if (!item.menu) {
                                     return (
                                         <span
-                                            key={item.label}
+                                            key={item.id ?? item.label}
                                             title={`${item.label} page pending CMS URL`}
                                             className="flex min-h-14 items-center border-b border-[#0B253B]/10 text-sm font-semibold"
                                         >
@@ -724,7 +728,7 @@ export default function SiteHeader() {
 
                                 return (
                                     <div
-                                        key={item.label}
+                                        key={item.id ?? item.label}
                                         className="border-b border-[#0B253B]/10"
                                     >
                                         {/* MOBILE DROPDOWN BUTTON */}
@@ -746,47 +750,44 @@ export default function SiteHeader() {
                                                 id={`avail-mobile-section-${menu}`}
                                                 className="motion-safe:animate-[availMenuReveal_250ms_ease-out]"
                                             >
-                                                {/* AESTHETICS */}
-                                                {menu === "aesthetics" && (
-                                                    <MobileAestheticsMenu />
+                                                {menu !== "locations" && (
+                                                    <MobileTreatmentMenu
+                                                        categories={data.treatments.find(({ slug }) => slug === menu)?.subcategories ?? []}
+                                                        onNavigate={closeMenus}
+                                                    />
                                                 )}
 
                                                 {/* LOCATIONS */}
                                                 {menu === "locations" && (
                                                     <div className="space-y-1 pb-4 pl-3">
-                                                        {clinicNames.map((name) => (
-                                                            <Link
-                                                                key={name}
-                                                                href="/#our-locations"
+                                                        {locations.map((location) => (
+                                                            <LocationLink
+                                                                key={location.label}
+                                                                location={location}
                                                                 onClick={closeMenus}
                                                                 className="block cursor-pointer py-2 text-sm text-[#222222] transition-colors hover:text-[#0B253B] hover:underline"
                                                             >
-                                                                {name}
-                                                            </Link>
+                                                                {location.label}
+                                                            </LocationLink>
                                                         ))}
                                                     </div>
                                                 )}
 
-                                                {/* WELLNESS */}
-                                                {menu === "wellness" && (
-                                                    <p className="pb-4 pl-3 text-sm text-slate-500">
-                                                        Wellness categories will be
-                                                        connected to the CMS.
-                                                    </p>
-                                                )}
                                             </div>
                                         )}
                                     </div>
                                 );
                             })}
 
-                            {/* Mobile booking placeholder */}
-                            <span
-                                title="Booking URL is not configured yet"
-                                className="mt-6 flex min-h-12 w-full cursor-default items-center justify-center rounded-full bg-[#0B253B] px-6 text-sm font-semibold text-white"
+                            {settings?.cta_visible !== false && <HeaderButton
+                                href={ctaHref}
+                                title={ctaHref ? undefined : "Booking URL is not configured yet"}
+                                target={ctaHref?.toLowerCase().startsWith("https://") ? "_blank" : undefined}
+                                rel={ctaHref?.toLowerCase().startsWith("https://") ? "noopener noreferrer" : undefined}
+                                className="mt-6 flex min-h-12 w-full items-center justify-center rounded-full bg-[#0B253B] px-6 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2"
                             >
-                                Book Now
-                            </span>
+                                {settings?.cta_label ?? "Book Now"}
+                            </HeaderButton>}
                         </nav>
                     </div>
                 )}
