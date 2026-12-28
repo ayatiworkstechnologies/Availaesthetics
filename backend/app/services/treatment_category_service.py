@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.models.treatment_category import TreatmentCategory
 from app.models.admin_user import AdminUser
+from app.models.treatment import Treatment
+from app.models.website_chrome import WebsiteChrome
 from app.schemas.treatment_category import TreatmentCategoryInput
 
 
@@ -18,6 +20,35 @@ def get_category(db: Session, category_id: int) -> TreatmentCategory:
     if category is None:
         raise CategoryError("Treatment category not found.", 404)
     return category
+
+
+def delete_category(db: Session, category_id: int):
+    row = db.scalar(select(TreatmentCategory).where(TreatmentCategory.id == category_id).with_for_update())
+    if row is None:
+        raise CategoryError("Treatment category not found.", 404)
+    children = db.scalar(select(func.count(TreatmentCategory.id)).where(TreatmentCategory.parent_id == category_id))
+    if children:
+        raise CategoryError(f"This category contains {children} subcategory record(s). Move or remove them first.")
+    treatments = db.scalar(select(func.count(Treatment.id)).where(or_(
+        Treatment.subcategory_id == category_id, Treatment.published_subcategory_id == category_id,
+    )))
+    if treatments:
+        raise CategoryError(f"This category is linked to {treatments} treatment record(s), including retained publications. Reassign eligible treatments before deleting the category.")
+    header = db.scalar(select(WebsiteChrome).where(WebsiteChrome.section == "header"))
+    if header and any(
+        item.get("category_id") == category_id or (
+            not item.get("category_id") and
+            (item.get("category_slug") == row.slug or item["id"] in {"aesthetics", "wellness"} and item["id"] == row.slug)
+        )
+        for snapshot in (header.draft_content, header.published_content) for item in snapshot.get("navigation", [])
+    ):
+        raise CategoryError("This category is used in Header Management. Remove it from the draft and publish that change before deleting the category.")
+    try:
+        db.delete(row)
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise CategoryError("This category is still referenced and cannot be deleted.") from error
 
 
 def list_categories(db: Session, search: str = "", active: bool | None = None, main_id: int | None = None):

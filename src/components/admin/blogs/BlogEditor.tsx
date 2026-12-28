@@ -31,7 +31,6 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<RequiredField, string>>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,19 +59,15 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
     return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", click, true); };
   }, [dirty]);
 
-  const update = (change: (current: BlogPostContent) => BlogPostContent) => { setContent(change); setDirty(true); setNotice(null); setFieldErrors({}); };
+  const update = (change: (current: BlogPostContent) => BlogPostContent) => { setContent(change); setDirty(true); setNotice(null); };
   const save = async () => {
     const errors: Partial<Record<RequiredField, string>> = {};
     if (!content.title.trim()) errors.title = "Enter an article title.";
     if (!content.slug.trim()) errors.slug = "Enter a URL slug.";
     if (!content.category_id) errors.category_id = "Select a category.";
     if (!content.author_id) errors.author_id = "Select an author.";
-    if (!content.short_description.trim()) errors.short_description = "Enter a short description.";
-    if (!content.cover_image) errors.cover_image = "Select a cover image.";
-    if (!content.cover_image_alt.trim()) errors.cover_image_alt = "Enter cover image alt text.";
     const firstInvalid = (Object.keys(errors) as RequiredField[])[0];
     if (firstInvalid) {
-      setFieldErrors(errors);
       setNotice({ type: "error", text: errors[firstInvalid] ?? "Please complete the required field before saving." });
       requestAnimationFrame(() => {
         const selectors: Record<RequiredField, string> = {
@@ -136,9 +131,9 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
       <label className="text-sm font-medium text-slate-700">Slug<input required maxLength={200} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={content.slug} onChange={(event) => { setSlugEdited(true); update((current) => ({ ...current, slug: event.target.value.toLowerCase() })); }} className={fieldClass} />{record?.published_content && <span className="mt-1 block text-xs text-amber-700">Published slugs are frozen until redirect support is added.</span>}</label>
       <label className="text-sm font-medium text-slate-700">Category<select required value={content.category_id || ""} onChange={(event) => update((current) => ({ ...current, category_id: Number(event.target.value) }))} className={fieldClass}><option value="">Select category</option>{activeCategories.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_active ? "" : " (inactive)"}</option>)}</select></label>
       <label className="text-sm font-medium text-slate-700">Author<select required value={content.author_id || ""} onChange={(event) => update((current) => ({ ...current, author_id: Number(event.target.value) }))} className={fieldClass}><option value="">Select author</option>{activeAuthors.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_active ? "" : " (inactive)"}</option>)}</select></label>
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">Short description<textarea required maxLength={500} rows={4} value={content.short_description} onChange={(event) => update((current) => ({ ...current, short_description: event.target.value }))} className={fieldClass} /></label>
+      <label className="text-sm font-medium text-slate-700 md:col-span-2">Short description (optional)<textarea maxLength={500} rows={4} value={content.short_description} onChange={(event) => update((current) => ({ ...current, short_description: event.target.value }))} className={fieldClass} /></label>
       <div className="md:col-span-2"><MediaField label="Cover image" value={content.cover_image || null} scope="global" onChange={(value, media) => update((current) => ({ ...current, cover_image: value ?? "", cover_image_alt: media?.alt_text || current.cover_image_alt }))} /></div>
-      <label className="text-sm font-medium text-slate-700 md:col-span-2">Cover image alt text<input required maxLength={255} value={content.cover_image_alt} onChange={(event) => update((current) => ({ ...current, cover_image_alt: event.target.value }))} className={fieldClass} /></label>
+      <label className="text-sm font-medium text-slate-700 md:col-span-2">Cover image alt text (optional)<input maxLength={255} value={content.cover_image_alt} onChange={(event) => update((current) => ({ ...current, cover_image_alt: event.target.value }))} className={fieldClass} /></label>
     </div></section>
     <section className={cardClass}><h3 className="text-xl font-semibold text-[#0B253B]">Article content</h3><p className="mb-4 mt-1 text-sm text-slate-500">Supported content is limited to the backend-approved structured format.</p><BlogRichTextEditor value={content.article_content} onChange={(article_content) => update((current) => ({ ...current, article_content }))} /></section>
     <section className={cardClass}><h3 className="text-xl font-semibold text-[#0B253B]">Homepage and publishing settings</h3><div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -157,7 +152,7 @@ export default function BlogEditor({ postId = null }: { postId?: number | null }
     <BlogSocialLinksEditor value={content.social_links} onChange={(social_links) => update((current) => ({ ...current, social_links }))} />
     <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}><div><h3 className="font-semibold text-[#0B253B]">Publishing controls</h3><p className="mt-1 text-sm text-slate-500">Save first, then explicitly publish.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={Boolean(busy)} onClick={() => void save()} className="rounded-lg border border-[#0B253B] px-5 py-2.5 text-sm font-semibold text-[#0B253B] disabled:opacity-50">{busy === "save" ? "Saving…" : "Save draft"}</button>{record && record.status !== "archived" && <button type="button" disabled={Boolean(busy) || dirty} onClick={() => void action("publish")} className="rounded-lg bg-[#0B253B] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === "publish" ? "Publishing…" : "Publish"}</button>}{record?.status === "published" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("unpublish")} className="rounded-lg border border-blue-300 px-4 py-2.5 text-sm font-semibold text-blue-700">Unpublish</button>}{record && record.status !== "archived" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("archive")} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Archive</button>}{record?.status === "archived" && <button type="button" disabled={Boolean(busy)} onClick={() => void action("restore")} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm">Restore</button>}</div></section>
     {record?.status === "published" && record.published_slug && <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}><div><h3 className="font-semibold text-[#0B253B]">Published article</h3><p className="mt-1 text-sm text-slate-500">This opens the public snapshot, not the draft preview.</p></div><Link href={`/blog/${record.published_slug}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-cyan-300 px-4 py-2.5 text-sm font-semibold text-cyan-800">View published article</Link></section>}
-    {record?.can_delete && <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4 border-red-200`}><div><h3 className="font-semibold text-red-800">Delete article</h3><p className="mt-1 text-sm text-slate-500">Only never-published drafts can be permanently deleted.</p></div><button type="button" disabled={Boolean(busy) || dirty} onClick={() => { setDeleteError(null); setDeleteOpen(true); }} className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">Delete article</button></section>}
+    {record?.can_delete && <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4 border-red-200`}><div><h3 className="font-semibold text-red-800">Delete article</h3><p className="mt-1 text-sm text-slate-500">Unpublish a live article before deleting it. Retained publication history is preserved.</p></div><button type="button" disabled={Boolean(busy) || dirty} onClick={() => { setDeleteError(null); setDeleteOpen(true); }} className="rounded-lg border border-red-300 px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">Delete article</button></section>}
     <DeleteBlogDialog open={deleteOpen} title={record?.draft_content.title ?? ""} loading={busy === "delete"} error={deleteError} onCancel={() => { if (!busy) setDeleteOpen(false); }} onConfirm={() => void deleteArticle()} />
   </div>;
 }

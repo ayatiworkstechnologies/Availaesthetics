@@ -126,7 +126,7 @@ export default function BlogRichTextEditor({ value, onChange, allowInlineImages 
         onClose={() => setPickerOpen(false)}
         scope="global"
         title="Insert inline article image"
-        onSelect={(media) => editor.chain().focus().setImage({ src: `/api/media/${media.id}`, alt: media.alt_text || media.title }).run()}
+        onSelect={(media) => editor.chain().focus().setImage({ src: `/api/media/${media.id}`, alt: media.alt_text || "" }).run()}
       />}
     </div>
   );

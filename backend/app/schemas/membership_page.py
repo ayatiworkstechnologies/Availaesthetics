@@ -367,16 +367,21 @@ class MembershipFaqContent(CmsSchema):
 
 class MembershipSeoContent(CmsSchema):
     title: str = Field(
-        min_length=1,
+        default="",
         max_length=200,
     )
 
     description: str = Field(
-        min_length=1,
+        default="",
         max_length=500,
     )
 
     socialImageSrc: str | None = None
+
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def normalize_empty_seo_text(cls, value: object) -> object:
+        return "" if value is None else value
 
     @field_validator("socialImageSrc")
     @classmethod
@@ -384,7 +389,7 @@ class MembershipSeoContent(CmsSchema):
         cls,
         value: str | None,
     ) -> str | None:
-        return validate_image_path(value)
+        return validate_image_path(value) if value and value.strip() else None
 
 
 # ==========================================
@@ -400,7 +405,7 @@ class MembershipPageContent(CmsSchema):
 
     faq: MembershipFaqContent
 
-    seo: MembershipSeoContent
+    seo: MembershipSeoContent = Field(default_factory=MembershipSeoContent)
 
     # Testimonials are NOT duplicated here.
     # They come from published Homepage CMS.

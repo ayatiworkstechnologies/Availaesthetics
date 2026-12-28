@@ -126,21 +126,7 @@ def get_publishing_readiness(
         "Provide at least one clinic phone number or email.",
     )
 
-    # Step 6: Validate SEO settings
-    seo_ready = bool(
-        config
-        and config.seo_title
-        and config.seo_title.strip()
-        and config.seo_description
-        and config.seo_description.strip()
-    )
-
-    add_check(
-        "seo",
-        "SEO Settings",
-        seo_ready,
-        "SEO title and description are required.",
-    )
+    add_check("seo", "SEO Settings", True, "SEO overrides are optional.")
 
     # Step 7: Load weekly operating hours
     hours = db.scalars(

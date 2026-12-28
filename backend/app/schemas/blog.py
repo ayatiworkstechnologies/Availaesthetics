@@ -211,8 +211,8 @@ def _validate_node(node: Any, depth: int, counter: list[int], parent: str) -> No
         if not isinstance(src, str) or len(src) > 500:
             raise ValueError("Image source is invalid.")
         validate_local_image_path(src)
-        if not isinstance(alt, str) or not alt.strip() or len(alt) > 255:
-            raise ValueError("Inline images require concise alt text.")
+        if alt is not None and (not isinstance(alt, str) or len(alt) > 255):
+            raise ValueError("Inline image alt text must be at most 255 characters.")
         if attrs.get("title") is not None and (
             not isinstance(attrs["title"], str) or len(attrs["title"]) > 255
         ):
@@ -279,7 +279,7 @@ class BlogSchema(BaseModel):
 
 class BlogSocialLink(BlogSchema):
     logo: str = Field(min_length=1, max_length=500)
-    logo_alt: str = Field(min_length=1, max_length=255)
+    logo_alt: str = Field(default="", max_length=255)
     url: str = Field(min_length=1, max_length=2000)
 
     @field_validator("logo")
@@ -301,9 +301,9 @@ class BlogPostContent(BlogSchema):
     slug: str = Field(min_length=1, max_length=200)
     category_id: int = Field(gt=0)
     author_id: int = Field(gt=0)
-    short_description: str = Field(min_length=1, max_length=500)
-    cover_image: str = Field(min_length=1, max_length=500)
-    cover_image_alt: str = Field(min_length=1, max_length=255)
+    short_description: str = Field(default="", max_length=500)
+    cover_image: str = Field(default="", max_length=500)
+    cover_image_alt: str = Field(default="", max_length=255)
     article_content: dict[str, Any]
     is_featured: bool = False
     show_on_homepage: bool = False
@@ -331,10 +331,15 @@ class BlogPostContent(BlogSchema):
     def url_is_safe(cls, value: str | None) -> str | None:
         return validate_canonical_url(value)
 
-    @field_validator("seo_title", "meta_description", mode="before")
+    @field_validator("seo_title", "meta_description", "canonical_url", "original_legacy_url", "social_image", mode="before")
     @classmethod
     def blank_seo_text_is_unset(cls, value: Any) -> Any:
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("short_description", "cover_image", "cover_image_alt", mode="before")
+    @classmethod
+    def optional_copy(cls, value):
+        return "" if value is None else value
 
     @field_validator("article_content")
     @classmethod

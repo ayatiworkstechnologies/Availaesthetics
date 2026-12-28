@@ -12,3 +12,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   const value = await path(context);
   return value ? proxyBlogRequest({ request, path: value, method: "PUT" }) : Response.json({ detail: "Invalid author ID" }, { status: 400 });
 }
+
+
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const value = await path(context);
+  return value ? proxyBlogRequest({ request, path: value, method: "DELETE" }) : Response.json({ detail: "Invalid record ID" }, { status: 400 });
+}

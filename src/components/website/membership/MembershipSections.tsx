@@ -273,7 +273,7 @@ export function MembershipHero({
     HERO_DESKTOP;
 
   const mobileImage =
-    content?.mobileImageSrc ||
+    content?.mobileImageSrc || content?.desktopImageSrc ||
     HERO_MOBILE;
 
   return (
@@ -815,7 +815,7 @@ export function MembershipHowItWorks({
     content?.desktopImageSrc || HOW_DESKTOP;
 
   const mobileImage =
-    content?.mobileImageSrc || HOW_MOBILE;
+    content?.mobileImageSrc || content?.desktopImageSrc || HOW_MOBILE;
 
   const steps: MembershipStep[] =
     content?.steps.map((step, index) => ({

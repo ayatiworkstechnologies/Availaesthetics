@@ -286,20 +286,6 @@ class HomepageWhyAvailContent(BaseModel):
     @model_validator(mode="after")
     def validate_section_content(self):
 
-        # Profile image requires alt text.
-        if self.imageSrc and not self.imageAlt:
-            raise ValueError(
-                "Profile image alt text is required "
-                "when a profile image is configured."
-            )
-
-        # Logo image requires alt text.
-        if self.logoSrc and not self.logoAlt:
-            raise ValueError(
-                "Logo alt text is required "
-                "when a logo image is configured."
-            )
-
         # Prevent duplicate feature IDs.
         ids = [
             feature.id

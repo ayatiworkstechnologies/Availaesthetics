@@ -115,14 +115,6 @@ class HomepageSignatureCard(BaseModel):
             "Treatment link",
         )
 
-    @model_validator(mode="after")
-    def validate_alt_text(self):
-        if self.imageSrc and not self.imageAlt:
-            raise ValueError(
-                "Image alt text is required when "
-                "an image is configured"
-            )
-        return self
 
 
 # =====================================

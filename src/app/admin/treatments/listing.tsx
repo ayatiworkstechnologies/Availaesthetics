@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteAction from "@/components/admin/DeleteAction";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { apiJson, formatAdminDate } from "@/lib/cms/blog-utils";
@@ -15,6 +17,7 @@ export default function TreatmentListing({ categories }: { categories: Category[
   const [refresh, setRefresh] = useState(0);
   const [result, setResult] = useState<TreatmentList | null>(null);
   const [counts, setCounts] = useState<number[] | null>(null);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -87,6 +90,7 @@ export default function TreatmentListing({ categories }: { categories: Category[
   const names = new Map(categories.map((category) => [category.id, category]));
   const pageCount = Math.max(1, Math.ceil((result?.total ?? 0) / 20));
   return <>
+    {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
     <Link href="/admin/dashboard" className="text-sm font-medium underline">Back to dashboard</Link>
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="text-3xl font-semibold">Treatment Management</h1><p className="mt-2 text-sm text-slate-600">Create, preview and publish global treatments.</p></div>
@@ -123,6 +127,10 @@ export default function TreatmentListing({ categories }: { categories: Category[
               {row.status !== "archived" && <Link className={control} href={`/admin/treatments/${row.id}/preview`} target="_blank" rel="noopener noreferrer" prefetch={false}>Preview</Link>}
               {publishedHref && <Link className={control} href={publishedHref} target="_blank" rel="noopener noreferrer" prefetch={false}>View Published</Link>}
               {actionsFor(row).map((action) => <button key={action} className={`${control} capitalize`} onClick={() => { setError(""); setConfirmation({ row, action }); dialog.current?.showModal(); }}>{action === "publish" && row.status === "published" ? "Publish Changes" : action}</button>)}
+              {row.status !== "published" && <DeleteAction name={row.draft_content.name} endpoint={`${url}/${row.id}`}
+                payload={{ expected_version: row.version }} disabled={busy}
+                impact="The treatment will leave the catalogue. Previously published content is retained for history."
+                onDeleted={() => { setNotice("Treatment deleted."); setPage(Math.min(page, Math.max(1, Math.ceil((result.total - 1) / 20)))); setRefresh(n => n + 1); }} />}
             </div></td>
           </tr>;
         })}</tbody>

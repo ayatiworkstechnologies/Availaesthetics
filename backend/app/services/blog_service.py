@@ -59,7 +59,7 @@ def _has_publication_history(post: BlogPost) -> bool:
 
 
 def _can_delete(post: BlogPost) -> bool:
-    return post.status in {"draft", "archived"} and not _has_publication_history(post)
+    return post.deleted_at is None and post.status != "published"
 
 
 def _admin_response(post: BlogPost) -> BlogPostAdminResponse:
@@ -155,7 +155,7 @@ def create_blog(db: Session, content: BlogPostContent, admin_id: int) -> BlogPos
 
 def get_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
     post = db.get(BlogPost, post_id)
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     return _admin_response(post)
 
@@ -164,7 +164,7 @@ def save_blog_draft(
     db: Session, post_id: int, payload: BlogPostDraftUpdate, admin_id: int
 ) -> BlogPostAdminResponse:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.status == "archived":
         raise BlogConflictError("Restore the archived blog before editing it.")
@@ -222,7 +222,7 @@ def publish_blog(
     db: Session, post_id: int, expected_draft_version: int, admin_id: int
 ) -> BlogPostAdminResponse:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.status == "archived":
         raise BlogConflictError("Restore the archived blog before publishing it.")
@@ -234,6 +234,8 @@ def publish_blog(
         content = BlogPostContent.model_validate(post.draft_content)
     except ValidationError as error:
         raise BlogValidationError([item["msg"] for item in error.errors()]) from error
+    if not content.cover_image:
+        raise BlogValidationError(["Select a cover image before publishing."])
     if content.show_on_homepage:
         # A deterministic global database mutex makes the three-slot check
         # safe even when two different posts are published concurrently.
@@ -296,7 +298,7 @@ def publish_blog(
 
 def unpublish_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.status != "published":
         raise BlogConflictError("Only a published blog can be unpublished.")
@@ -312,7 +314,7 @@ def unpublish_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
 
 def archive_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.status == "archived":
         raise BlogConflictError("Blog post is already archived.")
@@ -329,7 +331,7 @@ def archive_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
 
 def restore_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.status != "archived":
         raise BlogConflictError("Only an archived blog can be restored.")
@@ -347,21 +349,23 @@ def restore_blog(db: Session, post_id: int) -> BlogPostAdminResponse:
 
 def delete_blog(db: Session, post_id: int, expected_draft_version: int) -> None:
     post = db.scalar(select(BlogPost).where(BlogPost.id == post_id).with_for_update())
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Blog post not found.")
     if post.draft_version != expected_draft_version:
         raise BlogConflictError("Draft version conflict. Refresh before deleting.")
     if not _can_delete(post):
         raise BlogConflictError(
-            "Only never-published draft or archived articles can be permanently deleted."
+            "Unpublish this article before deleting it."
         )
     comment_count = db.scalar(
         select(func.count(BlogComment.id)).where(BlogComment.blog_post_id == post.id)
     ) or 0
-    if comment_count:
-        raise BlogConflictError("Articles with comments cannot be permanently deleted.")
     try:
-        db.delete(post)
+        if comment_count or _has_publication_history(post):
+            post.deleted_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            post.status = "archived"
+        else:
+            db.delete(post)
         db.commit()
     except Exception:
         db.rollback()
@@ -381,7 +385,7 @@ def list_admin_blogs(
     show_on_homepage: bool | None = None,
     sort: str = "updated_desc",
 ) -> BlogPostAdminListResponse:
-    conditions = []
+    conditions = [BlogPost.deleted_at.is_(None)]
     if search:
         conditions.append(BlogPost.draft_title.contains(search.strip(), autoescape=True))
     if category_id:
@@ -412,7 +416,7 @@ def list_admin_blogs(
         ).all()
     )
     grouped = dict(
-        db.execute(select(BlogPost.status, func.count(BlogPost.id)).group_by(BlogPost.status)).all()
+        db.execute(select(BlogPost.status, func.count(BlogPost.id)).where(BlogPost.deleted_at.is_(None)).group_by(BlogPost.status)).all()
     )
     counts = {name: int(grouped.get(name, 0)) for name in ("draft", "published", "unpublished", "archived")}
     counts["total"] = sum(counts.values())
@@ -454,6 +458,14 @@ def _approved_comment_count(db: Session, post_id: int) -> int:
     ) or 0
 
 
+def _cover_alt(db: Session, content: dict[str, Any]) -> str:
+    if alt := content.get("cover_image_alt"):
+        return alt
+    asset_id = media_id_from_path(content["cover_image"])
+    asset = db.get(MediaAsset, asset_id) if asset_id is not None else None
+    return (asset.alt_text or "") if asset else ""
+
+
 def _public_card(db: Session, post: BlogPost) -> PublicBlogCard:
     content = post.published_content or {}
     return PublicBlogCard(
@@ -461,7 +473,7 @@ def _public_card(db: Session, post: BlogPost) -> PublicBlogCard:
         title=content["title"],
         short_description=content["short_description"],
         cover_image=content["cover_image"],
-        cover_image_alt=content["cover_image_alt"],
+        cover_image_alt=_cover_alt(db, content),
         is_featured=content["is_featured"],
         published_at=post.first_published_at,
         category=content["category"],
@@ -531,7 +543,7 @@ def get_public_blog(db: Session, slug: str) -> PublicBlogDetail:
             BlogPost.status == "published", BlogPost.published_slug == slug
         )
     )
-    if post is None:
+    if post is None or post.deleted_at is not None:
         raise BlogNotFoundError("Published blog post not found.")
     content = post.published_content or {}
     older = db.scalar(
@@ -573,17 +585,17 @@ def get_public_blog(db: Session, slug: str) -> PublicBlogDetail:
         title=content["title"],
         short_description=content["short_description"],
         cover_image=content["cover_image"],
-        cover_image_alt=content["cover_image_alt"],
+        cover_image_alt=_cover_alt(db, content),
         article_content=content["article_content"],
         is_featured=content["is_featured"],
         comments_enabled=content["comments_enabled"],
         social_links=content.get("social_links", []),
         seo={
             "title": content.get("seo_title") or content["title"],
-            "description": content.get("meta_description") or content["short_description"],
+            "description": content.get("meta_description") or content.get("short_description") or None,
             "canonical_url": content.get("canonical_url"),
             "original_legacy_url": content.get("original_legacy_url"),
-            "social_image": content.get("social_image"),
+            "social_image": content.get("social_image") or content.get("cover_image"),
         },
         category=content["category"],
         author=content["author"],

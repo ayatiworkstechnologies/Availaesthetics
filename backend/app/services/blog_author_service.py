@@ -1,5 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from app.models.blog_post import BlogPost
 
 from app.models.blog_author import BlogAuthor
 from app.schemas.blog_author import BlogAuthorCreate, BlogAuthorResponse, BlogAuthorUpdate
@@ -86,10 +88,6 @@ def update_author(db: Session, author_id: int, payload: BlogAuthorUpdate) -> Blo
         _ensure_slug_unique(db, data["slug"], author.id)
     if "profile_image_id" in data:
         _validate_profile_media(db, data["profile_image_id"])
-    final_image = data.get("profile_image_id", author.profile_image_id)
-    final_alt = data.get("profile_image_alt", author.profile_image_alt)
-    if final_image and not final_alt:
-        raise BlogAuthorConflictError("Profile image alt text is required.")
     for field, value in data.items():
         setattr(author, field, value)
     try:
@@ -99,3 +97,25 @@ def update_author(db: Session, author_id: int, payload: BlogAuthorUpdate) -> Blo
     except Exception:
         db.rollback()
         raise
+
+
+def delete_author(db: Session, record_id: int) -> None:
+    from sqlalchemy import func, or_, select
+
+    row = db.scalar(select(BlogAuthor).where(BlogAuthor.id == record_id).with_for_update())
+    if row is None:
+        raise BlogAuthorNotFoundError("Blog author not found.")
+    dependencies = db.scalar(select(func.count(BlogPost.id)).where(or_(
+        BlogPost.author_id == record_id, BlogPost.published_content["author"]["id"].as_integer() == record_id,
+        BlogPost.published_content["author_id"].as_integer() == record_id,
+    ))) or 0
+    if dependencies:
+        raise BlogAuthorConflictError(
+            f"This author is used by {dependencies} blog article(s). Reassign those articles and publish any updated snapshots before deleting it."
+        )
+    try:
+        db.delete(row)
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise BlogAuthorConflictError("This author is referenced and cannot be deleted.") from error

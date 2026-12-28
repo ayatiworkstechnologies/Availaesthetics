@@ -130,8 +130,10 @@ const homepageCards = [
 ];
 
 const websiteManagement = [
-  { title: "Header Management", description: "Manage the shared header and navigation", href: "/admin/header", image: "/avail/brand/logo.svg", icon: Layers },
-  { title: "Footer Management", description: "Manage footer columns, links and credits", href: "/admin/footer", image: "/avail/brand/footer-logo.svg", icon: Layers },
+  // { title: "Header Management", description: "Manage the shared header and navigation", href: "/admin/header", image: "/avail/brand/logo.svg", icon: Layers },
+  // { title: "Footer Management", description: "Manage footer columns, links and credits", href: "/admin/footer", image: "/avail/brand/footer-logo.svg", icon: Layers },
+  { title: "Header Management", description: "Manage the shared header and navigation", href: "#", image: "/avail/brand/logo.svg", icon: Layers },
+  { title: "Footer Management", description: "Manage footer columns, links and credits", href: "#1", image: "/avail/brand/footer-logo.svg", icon: Layers },
 ];
 
 // =====================================
@@ -174,16 +176,16 @@ const navigation = [
     href: "/admin/media",
     icon: ImageIcon,
   },
-  {
-    label: "Treatment Management",
-    href: "/admin/treatments",
-    icon: Layers,
-  },
-  {
-    label: "Treatment Categories",
-    href: "/admin/treatments/categories",
-    icon: Layers,
-  },
+  // {
+  //   label: "Treatment Management",
+  //   href: "/admin/treatments",
+  //   icon: Layers,
+  // },
+  // {
+  //   label: "Treatment Categories",
+  //   href: "/admin/treatments/categories",
+  //   icon: Layers,
+  // },
 ];
 
 // =====================================

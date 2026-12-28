@@ -92,3 +92,5 @@ class BlogPost(Base):
     )
     first_published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)

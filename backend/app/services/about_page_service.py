@@ -266,11 +266,6 @@ def validate_about_page_for_publication(
             "About Us hero image is required."
         )
 
-    if not content.hero.imageAlt.strip():
-        raise AboutPageValidationError(
-            "About Us hero image alt text "
-            "is required."
-        )
 
     # ---------------------------------
     # STORY IMAGE
@@ -281,11 +276,6 @@ def validate_about_page_for_publication(
             "Our Story image is required."
         )
 
-    if not content.story.imageAlt.strip():
-        raise AboutPageValidationError(
-            "Our Story image alt text "
-            "is required."
-        )
 
     # ---------------------------------
     # MISSION IMAGE
@@ -296,11 +286,6 @@ def validate_about_page_for_publication(
             "Our Mission image is required."
         )
 
-    if not content.mission.imageAlt.strip():
-        raise AboutPageValidationError(
-            "Our Mission image alt text "
-            "is required."
-        )
 
 
 # =====================================

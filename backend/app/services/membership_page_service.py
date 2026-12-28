@@ -278,10 +278,6 @@ def validate_membership_for_publication(
             "Desktop hero image is required."
         )
 
-    if not content.hero.mobileImageSrc:
-        issues.append(
-            "Mobile hero image is required."
-        )
 
     # --------------------------------------
     # MEMBERSHIP PLANS
@@ -304,11 +300,6 @@ def validate_membership_for_publication(
             "is required."
         )
 
-    if not content.howItWorks.mobileImageSrc:
-        issues.append(
-            "How It Works mobile image "
-            "is required."
-        )
 
     # --------------------------------------
     # MEMBERSHIP FAQ ANSWERS

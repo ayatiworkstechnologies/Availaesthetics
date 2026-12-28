@@ -12,6 +12,10 @@ from app.models.homepage_categories import HomepageCategories
 from app.models.homepage_hero import HomepageHero
 from app.models.homepage_signature import HomepageSignature
 from app.models.homepage_why_avail import HomepageWhyAvail
+from app.models.homepage_locations_settings import HomepageLocationsSettings
+from app.models.homepage_testimonials import HomepageTestimonials
+from app.models.homepage_faq import HomepageFaq
+from app.models.location_publication_event import LocationPublicationEvent
 from app.models.membership_page import MembershipPage
 from app.models.blog_author import BlogAuthor
 from app.models.blog_page_settings import BlogPageSettings
@@ -131,15 +135,30 @@ MODEL_MODULES = (
 )
 
 
-def find_media_usage(db: Session, media_id: int) -> list[MediaUsage]:
+def _stored_paths(value, path=""):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield from _stored_paths(child, f"{path}.{key}" if path else key)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _stored_paths(child, f"{path}[{index}]")
+    elif parse_media_reference(value) is not None:
+        yield path, value
+
+
+def find_media_usage(db: Session, media_id: int, *, include_retained: bool = False) -> list[MediaUsage]:
     usages: list[MediaUsage] = []
-    for model, module in MODEL_MODULES:
+    modules = MODEL_MODULES + (
+        (HomepageLocationsSettings, "homepage.locations"), (HomepageTestimonials, "homepage.testimonials"),
+        (HomepageFaq, "homepage.faq"),
+    ) if include_retained else MODEL_MODULES
+    for model, module in modules:
         for record in db.scalars(select(model)).all():
             for reference_type in ("draft", "published"):
                 content = getattr(record, f"{reference_type}_content", None)
                 if not isinstance(content, dict):
                     continue
-                for field, value in _references(module, content):
+                for field, value in (_stored_paths(content) if include_retained else _references(module, content)):
                     if parse_media_reference(value) == media_id:
                         usages.append(MediaUsage(module, record.id, field, reference_type))
 
@@ -149,7 +168,7 @@ def find_media_usage(db: Session, media_id: int) -> list[MediaUsage]:
 
     for post in db.scalars(select(BlogPost)).all():
         for reference_type in ("draft", "published"):
-            if reference_type == "published" and post.status != "published":
+            if reference_type == "published" and post.status != "published" and not include_retained:
                 continue
             content = getattr(post, f"{reference_type}_content", None)
             if not isinstance(content, dict):
@@ -169,6 +188,12 @@ def find_media_usage(db: Session, media_id: int) -> list[MediaUsage]:
                     for field, reference in treatment_media_references(content)
                     if reference == media_id
                 )
+    if include_retained:
+        for event in db.scalars(select(LocationPublicationEvent)):
+            usages.extend(
+                MediaUsage("locations.history", event.id, field, "retained", False)
+                for field, value in _stored_paths(event.snapshot_data) if parse_media_reference(value) == media_id
+            )
     return usages
 
 

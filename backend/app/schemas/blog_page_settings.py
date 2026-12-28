@@ -19,7 +19,7 @@ class BlogPageSettingsContent(BaseModel):
     page_heading: str = Field(min_length=1, max_length=150)
     desktop_hero_image: str = Field(min_length=1, max_length=500)
     mobile_hero_image: str = Field(min_length=1, max_length=500)
-    hero_image_alt: str = Field(min_length=1, max_length=255)
+    hero_image_alt: str = Field(default="", max_length=255)
     seo_title: str | None = Field(default=None, max_length=200)
     meta_description: str | None = Field(default=None, max_length=500)
     social_image: str | None = Field(default=None, max_length=500)

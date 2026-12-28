@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteAction from "@/components/admin/DeleteAction";
+
 import { useCallback, useEffect, useState } from "react";
 import type { BlogCategory, BlogCategoryInput, BlogCategoryListResponse } from "@/lib/cms/blog-types";
 import { apiJson, slugify } from "@/lib/cms/blog-utils";
@@ -67,7 +69,9 @@ export default function CategoryManager() {
     </form>
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="border-b border-slate-200 p-5"><h2 className="text-xl font-semibold text-[#0B253B]">Categories</h2><p className="mt-1 text-sm text-slate-500">Blog categories are independent from treatment categories.</p></div>
-      {loading ? <p className="p-6 text-sm text-slate-500">Loading categories…</p> : items.length === 0 ? <p className="p-6 text-sm text-slate-500">No categories yet.</p> : <div className="divide-y divide-slate-200">{items.map((item) => <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-5"><div><div className="flex items-center gap-2"><h3 className="font-semibold text-slate-900">{item.name}</h3><span className={`rounded-full px-2 py-0.5 text-xs ${item.is_active ? "bg-green-50 text-green-700" : "bg-slate-100 text-slate-600"}`}>{item.is_active ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-slate-500">/{item.slug} · Order {item.sort_order}</p>{item.description && <p className="mt-2 text-sm text-slate-600">{item.description}</p>}</div><div className="flex gap-2"><button type="button" onClick={() => edit(item)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Edit</button><button type="button" disabled={busy} onClick={() => void toggle(item)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">{item.is_active ? "Deactivate" : "Activate"}</button></div></article>)}</div>}
+      {loading ? <p className="p-6 text-sm text-slate-500">Loading categories…</p> : items.length === 0 ? <p className="p-6 text-sm text-slate-500">No categories yet.</p> : <div className="divide-y divide-slate-200">{items.map((item) => <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 p-5"><div><div className="flex items-center gap-2"><h3 className="font-semibold text-slate-900">{item.name}</h3><span className={`rounded-full px-2 py-0.5 text-xs ${item.is_active ? "bg-green-50 text-green-700" : "bg-slate-100 text-slate-600"}`}>{item.is_active ? "Active" : "Inactive"}</span></div><p className="mt-1 text-sm text-slate-500">/{item.slug} · Order {item.sort_order}</p>{item.description && <p className="mt-2 text-sm text-slate-600">{item.description}</p>}</div><div className="flex gap-2"><button type="button" onClick={() => edit(item)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Edit</button><button type="button" disabled={busy} onClick={() => void toggle(item)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">{item.is_active ? "Deactivate" : "Activate"}</button><DeleteAction name={item.name} endpoint={`/api/admin/blog-categories/${item.id}`} disabled={busy}
+      impact="This record can be removed only if no blog article or retained publication uses it."
+      onDeleted={() => { if (editingId === item.id) { setEditingId(null); setForm(EMPTY); setSlugEdited(false); } setNotice({ type: "success", text: "Category deleted." }); void load(); }} /></div></article>)}</div>}
     </section>
   </div>;
 }

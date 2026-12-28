@@ -87,6 +87,16 @@ export default function MediaLibrary({ initialData }: Props) {
     void loadCounts();
   }
 
+  function deleted() {
+    setSelected(null);
+    setNotice("Media asset deleted.");
+    const page = filters.page ?? 1;
+    const nextPage = Math.max(1, Math.ceil((data.total - 1) / (filters.page_size ?? 20)));
+    if (page > nextPage) setFilters(current => ({ ...current, page: nextPage }));
+    else void loadMedia(filters);
+    void loadCounts();
+  }
+
   async function open(media: MediaAsset, mode: "preview" | "edit") {
     setDialogMode(mode);
     setSelected(media);
@@ -151,11 +161,11 @@ export default function MediaLibrary({ initialData }: Props) {
           {error && <div role="alert" className="m-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}<button type="button" onClick={() => void loadMedia(filters)} className="ml-3 font-semibold underline">Retry</button></div>}
           {loading && <div role="status" className="p-10 text-center text-sm text-slate-500">Loading media…</div>}
           {!loading && data.items.length === 0 && <div className="p-16 text-center"><h3 className="text-lg font-semibold text-[#0B253B]">No matching media</h3><p className="mt-2 text-sm text-slate-500">Upload an image or adjust the current filters.</p></div>}
-          {!loading && data.items.length > 0 && <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 bg-slate-50/60 p-4 sm:p-6">{data.items.map((media) => <MediaCard key={media.id} media={media} locationName={media.location_id ? locationMap.get(media.location_id) : undefined} onPreview={(item) => void open(item, "preview")} onEdit={(item) => void open(item, "edit")} onStatusChange={(item) => void changeStatus(item)} />)}</div>}
+          {!loading && data.items.length > 0 && <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 bg-slate-50/60 p-4 sm:p-6">{data.items.map((media) => <MediaCard key={media.id} media={media} locationName={media.location_id ? locationMap.get(media.location_id) : undefined} onPreview={(item) => void open(item, "preview")} onEdit={(item) => void open(item, "edit")} onStatusChange={(item) => void changeStatus(item)} onDeleted={deleted} />)}</div>}
           {data.total_pages > 1 && <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4 text-sm"><span className="text-slate-500">Page {data.page} of {data.total_pages}</span><div className="flex gap-2"><button type="button" disabled={loading || data.page <= 1} onClick={() => setFilters((current) => ({ ...current, page: data.page - 1 }))} className="rounded-lg border border-slate-300 px-4 py-2 disabled:opacity-40">Previous</button><button type="button" disabled={loading || data.page >= data.total_pages} onClick={() => setFilters((current) => ({ ...current, page: data.page + 1 }))} className="rounded-lg bg-[#0B253B] px-4 py-2 text-white disabled:opacity-40">Next</button></div></div>}
         </section>
       </div>
-      {selected && <MediaEditModal key={`${selected.id}-${dialogMode}`} media={selected} mode={dialogMode} locationName={selected.location_id ? locationMap.get(selected.location_id) : undefined} onClose={() => setSelected(null)} onSaved={saved} />}
+      {selected && <MediaEditModal key={`${selected.id}-${dialogMode}`} media={selected} mode={dialogMode} locationName={selected.location_id ? locationMap.get(selected.location_id) : undefined} onClose={() => setSelected(null)} onSaved={saved} onDeleted={deleted} />}
     </main>
   );
 }

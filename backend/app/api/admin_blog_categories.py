@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.csrf import verify_admin_request_origin
@@ -14,6 +14,7 @@ from app.services.blog_category_service import (
     BlogCategoryConflictError,
     BlogCategoryNotFoundError,
     create_category,
+    delete_category,
     get_category,
     list_categories,
     update_category,
@@ -75,3 +76,15 @@ def deactivate_category(category_id: int, request: Request, db: Session = Depend
     return _mutation(
         request, lambda: update_category(db, category_id, BlogCategoryUpdate(is_active=False))
     )
+
+
+@router.delete("/{record_id}", status_code=204)
+def remove_category(record_id: int, request: Request, db: Session = Depends(get_db)):
+    verify_admin_request_origin(request)
+    try:
+        delete_category(db, record_id)
+    except BlogCategoryNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except BlogCategoryConflictError as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(status_code=204)

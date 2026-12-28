@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteAction from "@/components/admin/DeleteAction";
+
 import Image from "next/image";
 import type { MediaAsset } from "@/lib/cms/media-types";
 import { formatMediaDimensions, formatMediaFileSize, formatMediaType, getMediaPreviewUrl } from "@/lib/cms/media-utils";
@@ -9,10 +11,11 @@ type Props = {
   locationName?: string;
   onPreview: (media: MediaAsset) => void;
   onEdit: (media: MediaAsset) => void;
+  onDeleted: () => void;
   onStatusChange: (media: MediaAsset) => void;
 };
 
-export default function MediaCard({ media, locationName, onPreview, onEdit, onStatusChange }: Props) {
+export default function MediaCard({ media, locationName, onPreview, onEdit, onStatusChange, onDeleted }: Props) {
   return (
     <article className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg">
       <button
@@ -50,6 +53,9 @@ export default function MediaCard({ media, locationName, onPreview, onEdit, onSt
           <button type="button" onClick={() => onPreview(media)} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#0B253B] hover:bg-slate-100">Preview</button>
           <button type="button" onClick={() => onEdit(media)} className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#0B253B] hover:bg-slate-100 disabled:opacity-40" disabled={media.status === "archived"}>Edit</button>
           <button type="button" onClick={() => onStatusChange(media)} className="ml-auto rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800">{media.status === "active" ? "Archive" : "Restore"}</button>
+          <DeleteAction name={media.title} endpoint={`/api/admin/media/${media.id}`}
+            impact="This permanently deletes the stored file. Assets used in drafts, published content or history cannot be deleted."
+            onDeleted={onDeleted} />
         </div>
       </div>
     </article>

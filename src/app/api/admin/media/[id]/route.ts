@@ -76,3 +76,11 @@ export async function PATCH(
   );
 
 }
+
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const { id } = await context.params;
+  return isValidMediaId(id)
+    ? proxyMediaRequest(request, `/${id}`)
+    : Response.json({ detail: "Invalid media ID." }, { status: 400 });
+}

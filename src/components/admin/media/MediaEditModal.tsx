@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteAction from "@/components/admin/DeleteAction";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import type { MediaActionResponse, MediaApiError, MediaAsset } from "@/lib/cms/media-types";
@@ -11,10 +13,11 @@ type Props = {
   mode: "preview" | "edit";
   locationName?: string;
   onClose: () => void;
+  onDeleted: () => void;
   onSaved: (media: MediaAsset) => void;
 };
 
-export default function MediaEditModal({ media, mode, locationName, onClose, onSaved }: Props) {
+export default function MediaEditModal({ media, mode, locationName, onClose, onSaved, onDeleted }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState(media.title);
   const [altText, setAltText] = useState(media.alt_text ?? "");
@@ -86,6 +89,8 @@ export default function MediaEditModal({ media, mode, locationName, onClose, onS
         </div>
         <footer className="flex justify-end gap-3 border-t border-slate-200 px-6 py-4">
           <button type="button" onClick={() => dialogRef.current?.close()} disabled={saving} className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium">Close</button>
+          <DeleteAction name={media.title} endpoint={`/api/admin/media/${media.id}`} disabled={saving}
+            impact="This permanently deletes the stored file if it has no CMS references." onDeleted={onDeleted} />
           {mode === "edit" && <button type="submit" disabled={saving || !title.trim()} className="rounded-lg bg-[#0B253B] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving…" : "Save changes"}</button>}
         </footer>
       </form>

@@ -63,7 +63,7 @@ export function sectionIssues(sections: Sections, key: keyof Sections): string[]
   const ctaReady = (show: boolean | null | undefined, label: string | null | undefined) => !visibleCTA(show, label) || Boolean(label?.trim());
   switch (key) {
     case "hero": return missing({ Heading: hero.heading, Description: hero.description, "Desktop image": hero.desktop_image_id,
-      "Mobile image": hero.mobile_image_id, "CTA label": ctaReady(hero.show_cta, hero.cta_label), "Navigation Link": !visibleCTA(hero.show_cta, hero.cta_label) || validNavigationLink(hero.cta_destination) });
+      "CTA label": ctaReady(hero.show_cta, hero.cta_label), "Navigation Link": !visibleCTA(hero.show_cta, hero.cta_label) || validNavigationLink(hero.cta_destination) });
     case "overview":
     case "details": {
       const section = key === "overview" ? overview : details;

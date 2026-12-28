@@ -72,7 +72,8 @@ export default function BlogList() {
     setBusyId(deleteTarget.id); setDeleteError(null); setNotice(null);
     try {
       await apiJson<void>(await fetch(`/api/admin/blogs/${deleteTarget.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expected_draft_version: deleteTarget.draft_version }) }), "Unable to delete article.");
-      setDeleteTarget(null); setNotice({ type: "success", text: "Article permanently deleted." });
+      setDeleteTarget(null); setNotice({ type: "success", text: "Article deleted." });
+      if (data?.items.length === 1 && page > 1) { setPage(page - 1); return; }
       await load();
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "Unable to delete article.");

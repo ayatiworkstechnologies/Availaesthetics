@@ -8,7 +8,6 @@ from pydantic import (
     ConfigDict,
     Field,
     field_validator,
-    model_validator,
 )
 
 
@@ -272,12 +271,12 @@ class AboutLocationContent(AboutCmsBase):
 
 class AboutSeoContent(AboutCmsBase):
     title: str = Field(
-        min_length=1,
+        default="",
         max_length=200,
     )
 
     description: str = Field(
-        min_length=1,
+        default="",
         max_length=500,
     )
 
@@ -286,13 +285,18 @@ class AboutSeoContent(AboutCmsBase):
         max_length=500,
     )
 
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def normalize_empty_seo_text(cls, value: object) -> object:
+        return "" if value is None else value
+
     @field_validator("socialImageSrc")
     @classmethod
     def validate_social_image(
         cls,
         value: str | None,
     ) -> str | None:
-        return validate_image_path(value)
+        return validate_image_path(value) if value and value.strip() else None
 
 
 # =====================================
@@ -308,31 +312,8 @@ class AboutPageContent(AboutCmsBase):
 
     location: AboutLocationContent
 
-    seo: AboutSeoContent
+    seo: AboutSeoContent = Field(default_factory=AboutSeoContent)
 
-    @model_validator(mode="after")
-    def validate_image_alt_text(self):
-        """
-        Require meaningful alt text
-        whenever an image is configured.
-        """
-
-        image_sections = [
-            ("Hero", self.hero),
-            ("Story", self.story),
-            ("Mission", self.mission),
-        ]
-
-        for name, section in image_sections:
-            if (
-                section.imageSrc
-                and not section.imageAlt.strip()
-            ):
-                raise ValueError(
-                    f"{name} image alt text is required."
-                )
-
-        return self
 
 
 # =====================================

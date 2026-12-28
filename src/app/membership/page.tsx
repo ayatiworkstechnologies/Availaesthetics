@@ -49,28 +49,28 @@ export async function generateMetadata():
       "https://availaestheticsmd.com",
     ),
 
-    title: content.seo.title,
+    title: content.seo.title || content.hero.heading,
 
-    description: content.seo.description,
+    description: content.seo.description || content.howItWorks.steps.find(step => step.description.trim())?.description || undefined,
 
     alternates: {
       canonical: "/membership",
     },
 
     openGraph: {
-      title: content.seo.title,
+      title: content.seo.title || content.hero.heading,
 
       description:
-        content.seo.description,
+        content.seo.description || content.howItWorks.steps.find(step => step.description.trim())?.description || undefined,
 
       type: "website",
 
       url: "/membership",
 
-      images: content.seo.socialImageSrc
+      images: (content.seo.socialImageSrc || content.hero.desktopImageSrc)
         ? [
             {
-              url: content.seo.socialImageSrc,
+              url: content.seo.socialImageSrc || content.hero.desktopImageSrc || "",
             },
           ]
         : [],
@@ -83,38 +83,14 @@ export async function generateMetadata():
 // ==========================================
 
 async function MembershipTestimonials() {
-  try {
-    const homepage =
-      await getPublicHomepageData();
-
-    const testimonials =
-      homepage.testimonials;
-
-    if (
-      !testimonials ||
-      testimonials.testimonials.length === 0
-    ) {
-      return null;
-    }
-
-    return (
-      <TestimonialsSection
-        content={{
-          ...testimonials,
-
-          heading:
-            "Real Stories. Remarkable Results.",
-        }}
-      />
-    );
-  } catch (error) {
-    console.error(
-      "Membership testimonials unavailable:",
-      error,
-    );
-
+  const homepage = await getPublicHomepageData().catch((error: unknown) => {
+    console.error("Membership testimonials unavailable:", error);
     return null;
-  }
+  });
+  const testimonials = homepage?.testimonials;
+  if (!testimonials?.testimonials.length) return null;
+
+  return <TestimonialsSection content={{ ...testimonials, heading: "Real Stories. Remarkable Results." }} />;
 }
 
 // ==========================================

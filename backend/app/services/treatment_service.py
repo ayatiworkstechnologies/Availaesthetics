@@ -24,7 +24,7 @@ IMAGE_FIELDS = {
 }
 
 REQUIRED_FIELDS = {
-    "hero": ("heading", "description", "desktop_image_id", "mobile_image_id"),
+    "hero": ("heading", "description", "desktop_image_id"),
     "overview": ("heading", "content", "image_id"),
     "accordion": ("background_image_id", "items"),
     "details": ("heading", "content", "image_id"),
@@ -133,7 +133,7 @@ def publication_content(content: TreatmentContent) -> dict:
 
 
 def get_treatment(db: Session, treatment_id: int, *, lock: bool = False) -> Treatment:
-    query = select(Treatment).where(Treatment.id == treatment_id)
+    query = select(Treatment).where(Treatment.id == treatment_id, Treatment.deleted_at.is_(None))
     row = db.scalar(query.with_for_update() if lock else query)
     if row is None:
         raise TreatmentError("Treatment not found.", 404)
@@ -169,6 +169,26 @@ def save_draft(db: Session, content: TreatmentContent, actor: int, treatment_id:
     row.updated_by = actor
     db.add(row)
     return _commit(db, row)
+
+
+
+def delete_treatment(db: Session, treatment_id: int, expected_version: int, actor: int):
+    row = get_treatment(db, treatment_id, lock=True)
+    _check_version(row, expected_version)
+    if row.status == "published":
+        raise TreatmentError("Unpublish this treatment before deleting it.")
+    try:
+        if row.published_version is not None or row.published_content is not None:
+            row.deleted_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            row.status = "archived"
+            row.updated_by = actor
+            row.version += 1
+        else:
+            db.delete(row)
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise TreatmentError("This treatment is still referenced and cannot be deleted.") from error
 
 
 def _check_version(row: Treatment, expected: int | None):
@@ -212,7 +232,7 @@ def _visible_treatment_query(child, root):
     return (
         select(Treatment).join(child, Treatment.published_subcategory_id == child.id)
         .join(root, child.parent_id == root.id)
-        .where(Treatment.status == "published", Treatment.published_content.is_not(None),
+        .where(Treatment.deleted_at.is_(None), Treatment.status == "published", Treatment.published_content.is_not(None),
                Treatment.published_content["is_active"].as_boolean().is_(True),
                child.is_active.is_(True), root.is_active.is_(True), root.parent_id.is_(None))
     )
@@ -259,7 +279,7 @@ def _paginate(db: Session, query, order, page: int, page_size: int):
 
 def list_admin(db: Session, search: str, main_id: int | None, subcategory_id: int | None,
                status: str | None, page: int, page_size: int, sort: str = "display_order"):
-    query = select(Treatment)
+    query = select(Treatment).where(Treatment.deleted_at.is_(None))
     if search.strip():
         name = Treatment.draft_content["name"].as_string()
         term = search.strip().lower()

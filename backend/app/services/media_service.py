@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from typing import BinaryIO
+from uuid import uuid4
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -20,12 +21,45 @@ from app.schemas.media import (
 
 from app.services.media_storage_service import (
     delete_media_file,
+    resolve_media_path,
     save_media_file,
 )
 from app.services.media_usage_service import find_media_usage
 
 
 logger = logging.getLogger(__name__)
+
+
+def delete_unused_media(db: Session, media_id: int):
+    media = db.scalar(select(MediaAsset).where(MediaAsset.id == media_id).with_for_update())
+    if media is None:
+        raise MediaNotFoundError("Media asset not found.")
+    usages = find_media_usage(db, media_id, include_retained=True)
+    if usages:
+        references = ", ".join(sorted({f"{usage.module} ({usage.reference_type})" for usage in usages}))
+        raise MediaConflictError(f"This asset is used in {references}. Remove or replace those references before deleting it.")
+    path = resolve_media_path(media.storage_key)
+    staged = path.with_name(f".delete-{uuid4().hex}-{path.name}")
+    moved = False
+    try:
+        db.delete(media)
+        db.flush()
+        if path.exists():
+            if not path.is_file():
+                raise OSError("The stored path is not a file.")
+            path.rename(staged)
+            moved = True
+        db.commit()
+    except Exception:
+        db.rollback()
+        if moved:
+            staged.rename(path)
+        raise
+    if moved:
+        try:
+            staged.unlink()
+        except OSError:
+            logger.exception("Failed to clean up quarantined media file %s", staged.name)
 
 
 # ==========================================

@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.models.blog_category import BlogCategory
 from app.models.blog_post import BlogPost
@@ -81,3 +82,25 @@ def category_reference_count(db: Session, category_id: int) -> int:
             | (BlogPost.published_category_id == category_id)
         )
     ) or 0
+
+
+def delete_category(db: Session, record_id: int) -> None:
+    from sqlalchemy import func, or_, select
+
+    row = db.scalar(select(BlogCategory).where(BlogCategory.id == record_id).with_for_update())
+    if row is None:
+        raise BlogCategoryNotFoundError("Blog category not found.")
+    dependencies = db.scalar(select(func.count(BlogPost.id)).where(or_(
+        BlogPost.category_id == record_id, BlogPost.published_category_id == record_id,
+        BlogPost.published_content["category_id"].as_integer() == record_id,
+    ))) or 0
+    if dependencies:
+        raise BlogCategoryConflictError(
+            f"This category is used by {dependencies} blog article(s). Reassign those articles and publish any updated snapshots before deleting it."
+        )
+    try:
+        db.delete(row)
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise BlogCategoryConflictError("This category is referenced and cannot be deleted.") from error

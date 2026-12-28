@@ -342,12 +342,7 @@ export default function SignatureEditor({
         return `Invalid image path: ${title}`;
       }
 
-      if (
-        card.imageSrc &&
-        !card.imageAlt.trim()
-      ) {
-        return `Image alt text is required: ${title}`;
-      }
+
 
       if (
         card.href &&

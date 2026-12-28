@@ -1,5 +1,7 @@
 "use client";
 
+import DeleteAction from "@/components/admin/DeleteAction";
+
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { apiJson, slugify } from "@/lib/cms/blog-utils";
 
@@ -14,6 +16,7 @@ export default function CategoryManager() {
   const [rows, setRows] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -101,10 +104,14 @@ export default function CategoryManager() {
         setPending(row);
         confirmation.current?.showModal();
       }}>{row.is_active ? "Deactivate" : "Activate"}</button>
+      <DeleteAction name={row.name} endpoint={`${endpoint}/${row.id}`} disabled={busy}
+        impact="A category can be deleted once subcategories, treatments and header navigation no longer reference it."
+        onDeleted={() => { setNotice("Category deleted."); void load(); }} />
     </div>;
   }
 
   return <section className="mt-5 space-y-5">
+    {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-3xl font-semibold">Treatment Categories</h1><p className="mt-2 text-sm text-slate-600">Manage main categories and subcategories for the treatment catalog.</p></div>
       <button type="button" disabled={loading} onClick={() => edit()} className="rounded-lg bg-[#0B253B] px-4 py-3 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-teal-700">Add category</button>

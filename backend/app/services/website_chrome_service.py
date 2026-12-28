@@ -69,7 +69,7 @@ def change_section(db: Session, section: Section, expected_version: int, content
         valid = set(db.scalars(select(TreatmentCategory.id).where(
             TreatmentCategory.parent_id.is_(None), TreatmentCategory.id.in_(ids),
             TreatmentCategory.is_active.is_(True), TreatmentCategory.slug.not_in(RESERVED_NAVIGATION_ROOTS)
-        ))) if ids else set()
+        ).with_for_update())) if ids else set()
         previous = rendered_content(db, section, row.draft_content)
         existing = {item.get("category_id") for item in previous["navigation"]}
         legacy = {item.get("category_slug") for item in previous["navigation"]}

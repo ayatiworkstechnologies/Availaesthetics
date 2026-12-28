@@ -33,9 +33,9 @@ function isPublicBlogCard(value: unknown): value is PublicBlogCard {
   return (
     typeof value.slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.slug) &&
     typeof value.title === "string" && Boolean(value.title.trim()) &&
-    typeof value.short_description === "string" && Boolean(value.short_description.trim()) &&
+    typeof value.short_description === "string" &&
     isSafePublishedImage(value.cover_image) &&
-    typeof value.cover_image_alt === "string" && Boolean(value.cover_image_alt.trim()) &&
+    typeof value.cover_image_alt === "string" &&
     typeof value.is_featured === "boolean" &&
     typeof value.published_at === "string" && !Number.isNaN(Date.parse(value.published_at)) &&
     typeof value.approved_comment_count === "number" && Number.isInteger(value.approved_comment_count) && value.approved_comment_count >= 0 &&

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.csrf import verify_admin_request_origin
@@ -65,6 +65,14 @@ def transition(treatment_id: int, action: str, payload: VersionRequest, request:
     if action not in {"publish", "unpublish", "archive", "restore"}:
         raise HTTPException(404, "Unknown treatment action.")
     return execute(service.transition, db, treatment_id, action, payload.expected_version, admin.id)
+
+
+@admin_router.delete("/{treatment_id}", status_code=204)
+def delete_treatment(treatment_id: int, payload: VersionRequest, request: Request,
+                     db: Session = Depends(get_db), admin: AdminUser = Depends(require_super_admin)):
+    verify_admin_request_origin(request)
+    execute(service.delete_treatment, db, treatment_id, payload.expected_version, admin.id)
+    return Response(status_code=204)
 
 
 @public_router.get("")

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.blog import validate_slug
 
@@ -21,11 +21,6 @@ class BlogAuthorBase(BaseModel):
     def slug_is_safe(cls, value: str) -> str:
         return validate_slug(value)
 
-    @model_validator(mode="after")
-    def image_has_alt_text(self):
-        if self.profile_image_id and not self.profile_image_alt:
-            raise ValueError("Profile image alt text is required when an image is selected.")
-        return self
 
 
 class BlogAuthorCreate(BlogAuthorBase):

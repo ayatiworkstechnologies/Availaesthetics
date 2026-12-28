@@ -108,7 +108,7 @@ def test_delete_never_published_archived_draft(admin_api):
     assert _delete_article(client, post_id).status_code == 204
 
 
-def test_delete_rejects_published_and_previously_published_articles(admin_api):
+def test_delete_requires_unpublishing_and_retains_publication_history(admin_api):
     _app, client, _engine, _location_id, category_id, author_id = admin_api
     created = _create_article(client, category_id, author_id, slug="publication-history")
     post_id = created.json()["id"]
@@ -125,12 +125,11 @@ def test_delete_rejects_published_and_previously_published_articles(admin_api):
         f"/api/v1/admin/blogs/{post_id}/unpublish",
         headers={"Origin": "http://localhost:3000"},
     ).status_code == 200
-    assert _delete_article(client, post_id).status_code == 409
-    assert client.post(
-        f"/api/v1/admin/blogs/{post_id}/archive",
-        headers={"Origin": "http://localhost:3000"},
-    ).status_code == 200
-    assert _delete_article(client, post_id).status_code == 409
+    assert _delete_article(client, post_id).status_code == 204
+    assert _delete_article(client, post_id).status_code == 404
+    assert client.get(f"/api/v1/admin/blogs/{post_id}").status_code == 404
+    with Session(_engine) as db:
+        assert db.get(BlogPost, post_id).published_content is not None
 
 
 def test_delete_rejects_dependencies_version_conflicts_and_invalid_id(admin_api):
@@ -148,10 +147,11 @@ def test_delete_rejects_dependencies_version_conflicts_and_invalid_id(admin_api)
         )
         db.commit()
 
-    dependency = _delete_article(client, post_id)
-    assert dependency.status_code == 409
-    assert "comments" in dependency.json()["detail"].lower()
     assert _delete_article(client, post_id, version=2).status_code == 409
+    assert _delete_article(client, post_id).status_code == 204
+    with Session(engine) as db:
+        assert db.get(BlogPost, post_id).deleted_at is not None
+        assert db.query(BlogComment).filter_by(blog_post_id=post_id).count() == 1
     assert _delete_article(client, 999999).status_code == 404
 
 
@@ -169,3 +169,20 @@ def test_delete_requires_super_admin_and_trusted_origin(admin_api):
     assert _delete_article(client, post_id).status_code == 403
     app.dependency_overrides.pop(get_current_admin)
     assert _delete_article(client, post_id).status_code == 401
+
+
+def test_blog_draft_can_omit_optional_copy_and_publish_without_seo_or_alt(admin_api):
+    _, client, _, _, category_id, author_id = admin_api
+    headers = {"Origin": "http://localhost:3000"}
+    value = valid_content(category_id, author_id, slug="optional-copy")
+    cover = value.pop("cover_image")
+    for field in ("short_description", "cover_image_alt", "seo_title", "meta_description", "social_image"):
+        value.pop(field, None)
+    value["canonical_url"] = ""
+    response = client.post("/api/v1/admin/blogs", headers=headers, json={"content": value})
+    assert response.status_code == 201, response.text
+    url = f"/api/v1/admin/blogs/{response.json()['id']}"
+    assert client.post(f"{url}/publish", headers=headers, json={"expected_draft_version": 1}).status_code == 422
+    value["cover_image"] = cover
+    assert client.put(f"{url}/draft", headers=headers, json={"expected_draft_version": 1, "content": value}).status_code == 200
+    assert client.post(f"{url}/publish", headers=headers, json={"expected_draft_version": 2}).status_code == 200

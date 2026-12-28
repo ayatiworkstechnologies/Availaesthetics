@@ -82,7 +82,7 @@ def list_public_comments(db: Session, slug: str, page: int, page_size: int):
 def list_admin_comments(
     db: Session, page: int, page_size: int, post_id: int | None, moderation_status: str | None
 ):
-    conditions = []
+    conditions = [BlogComment.blog_post_id.in_(select(BlogPost.id).where(BlogPost.deleted_at.is_(None)))]
     if post_id:
         conditions.append(BlogComment.blog_post_id == post_id)
     if moderation_status:

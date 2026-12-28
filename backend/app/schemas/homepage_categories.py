@@ -110,15 +110,6 @@ class HomepageCategoryCard(BaseModel):
     # Image accessibility
     # ---------------------------------
 
-    @model_validator(mode="after")
-    def validate_image_alt(self):
-
-        if self.imageSrc and not self.imageAlt:
-            raise ValueError(
-                "Image Alt is required when an image is configured"
-            )
-
-        return self
 
 
 # =====================================

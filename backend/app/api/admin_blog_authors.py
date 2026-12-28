@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.csrf import verify_admin_request_origin
@@ -15,6 +15,7 @@ from app.services.blog_author_service import (
     BlogAuthorNotFoundError,
     author_response,
     create_author,
+    delete_author,
     get_author,
     list_authors,
     update_author,
@@ -72,3 +73,15 @@ def activate_author(author_id: int, request: Request, db: Session = Depends(get_
 @router.post("/{author_id}/deactivate", response_model=BlogAuthorResponse)
 def deactivate_author(author_id: int, request: Request, db: Session = Depends(get_db)):
     return _mutation(request, lambda: update_author(db, author_id, BlogAuthorUpdate(is_active=False)))
+
+
+@router.delete("/{record_id}", status_code=204)
+def remove_author(record_id: int, request: Request, db: Session = Depends(get_db)):
+    verify_admin_request_origin(request)
+    try:
+        delete_author(db, record_id)
+    except BlogAuthorNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except BlogAuthorConflictError as error:
+        raise HTTPException(409, str(error)) from error
+    return Response(status_code=204)

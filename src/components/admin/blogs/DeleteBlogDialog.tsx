@@ -52,11 +52,10 @@ export default function DeleteBlogDialog({
         className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
       >
         <h2 id={headingId} className="text-xl font-semibold text-slate-950">
-          Permanently delete article?
+          Delete article?
         </h2>
         <p className="mt-3 text-sm text-slate-600">
-          You are deleting <strong className="text-slate-900">{title}</strong>. This permanently
-          removes the article record and cannot be undone. Media Library files are not deleted.
+          You are deleting <strong className="text-slate-900">{title}</strong>. This removes the article from the CMS and website. Publication history and comments are retained where applicable. Shared media stays in the library.
         </p>
         <label className="mt-5 block text-sm font-medium text-slate-800">
           Type <strong>DELETE</strong> to confirm

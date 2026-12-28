@@ -93,13 +93,14 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
-    title: content.seo.title,
-    description: content.seo.description,
+    title: content.seo.title || content.hero.heading,
+    description: content.seo.description || content.story.subtitle || undefined,
+    alternates: { canonical: "https://availaestheticsmd.com/about-us" },
     openGraph: {
-      title: content.seo.title,
-      description: content.seo.description,
-      images: content.seo.socialImageSrc
-        ? [content.seo.socialImageSrc]
+      title: content.seo.title || content.hero.heading,
+      description: content.seo.description || content.story.subtitle || undefined,
+      images: (content.seo.socialImageSrc || content.hero.imageSrc)
+        ? [new URL(content.seo.socialImageSrc || content.hero.imageSrc || "/", "https://availaestheticsmd.com").href]
         : undefined,
     },
   };

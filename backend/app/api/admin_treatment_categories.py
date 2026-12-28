@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.csrf import verify_admin_request_origin
@@ -43,6 +43,13 @@ def tree(active_only: bool = False, db: Session = Depends(get_db)):
 @router.get("/{category_id}", response_model=TreatmentCategoryResponse)
 def detail(category_id: int, db: Session = Depends(get_db)):
     return execute(service.get_category, db, category_id)
+
+
+@router.delete("/{category_id}", status_code=204)
+def remove_category(category_id: int, request: Request, db: Session = Depends(get_db)):
+    verify_admin_request_origin(request)
+    execute(service.delete_category, db, category_id)
+    return Response(status_code=204)
 
 
 @router.post("", response_model=TreatmentCategoryResponse, status_code=201)

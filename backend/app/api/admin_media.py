@@ -12,6 +12,7 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
 )
 from fastapi.responses import FileResponse
@@ -40,6 +41,7 @@ from app.services.media_service import (
     MediaLocationError,
     MediaNotFoundError,
     create_media,
+    delete_unused_media,
     get_media,
     list_media,
     update_media_metadata,
@@ -67,6 +69,21 @@ router = APIRouter(
         Depends(require_super_admin),
     ],
 )
+
+
+@router.delete("/{media_id}", status_code=204)
+def delete_admin_media(media_id: int, request: Request, db: Session = Depends(get_db)):
+    verify_admin_request_origin(request)
+    try:
+        delete_unused_media(db, media_id)
+    except MediaNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except MediaConflictError as error:
+        raise HTTPException(409, str(error)) from error
+    except (SQLAlchemyError, MediaStorageError, OSError) as error:
+        logger.exception("Media deletion failed.")
+        raise HTTPException(500, "Unable to delete this media asset safely.") from error
+    return Response(status_code=204)
 
 
 # ==========================================

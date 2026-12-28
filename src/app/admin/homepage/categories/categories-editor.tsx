@@ -302,12 +302,7 @@ export default function CategoriesEditor({
         return `Invalid image path for ${title}.`;
       }
 
-      if (
-        card.imageSrc &&
-        !card.imageAlt.trim()
-      ) {
-        return `Image alt text is required for ${title}.`;
-      }
+
 
       if (!isValidLocalPath(card.href)) {
         return `Invalid destination URL for ${title}.`;
