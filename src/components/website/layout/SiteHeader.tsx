@@ -320,6 +320,10 @@ function LocationLink({ location, className, onClick, children }: {
         : <span className={className}>{children}</span>;
 }
 
+function TopBarSeparator() {
+    return <span aria-hidden="true" className="font-normal text-white/50">|</span>;
+}
+
 const approvedNavigation: MainWebsiteNavigation = { treatments: [], locations: footerLocationLinks };
 
 export default function SiteHeader({ data = approvedNavigation, loading = false, settings, social }: {
@@ -464,21 +468,17 @@ export default function SiteHeader({ data = approvedNavigation, loading = false,
                                     {location.label.toUpperCase()}
                                 </LocationLink>
 
-                                {index < locations.length - 1 && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="font-normal text-white/50"
-                                    >
-                                        |
-                                    </span>
-                                )}
+                                {index < locations.length - 1 && <TopBarSeparator />}
                             </span>
                         ))}
                     </div>}
 
-                    {(email || phone) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-1 py-2 md:flex-1 md:justify-center">
-                        {email && <a href={`mailto:${email}`} className="break-all hover:underline">{email}</a>}
-                        {phone && <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="hover:underline">{phone}</a>}
+                    {(email || phone) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 py-2 md:flex-1 md:justify-center">
+                        {email && <a href={`mailto:${email}`} className="break-all hover:underline hover:text-[#9AEFF0]">{email}</a>}
+                        {phone && <span className="inline-flex items-center gap-2">
+                            {email && <TopBarSeparator />}
+                            <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="hover:underline hover:text-[#9AEFF0]">{phone}</a>
+                        </span>}
                     </div>}
                     {socialLinks.length > 0 && <div className="ml-auto flex shrink-0 items-center gap-2 py-2">
                         {socialLinks.map(item => <a key={item.platform} href={item.href ?? undefined} aria-label={socialPlatforms[item.platform]} target="_blank" rel="noopener noreferrer"

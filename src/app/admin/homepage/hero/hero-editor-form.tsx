@@ -622,7 +622,7 @@ export default function HeroEditorForm({
               htmlFor="hero-image-alt"
               className={labelClass}
             >
-              Image Alt Text
+              Image Alt Text (Optional)
             </label>
 
             <input
@@ -636,7 +636,6 @@ export default function HeroEditorForm({
                 )
               }
               maxLength={250}
-              required
               className={inputClass}
             />
           </div>

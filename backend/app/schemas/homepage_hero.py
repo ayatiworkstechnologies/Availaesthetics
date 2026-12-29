@@ -47,15 +47,24 @@ class HomepageHeroContent(BaseModel):
     # Optional separate mobile image
     mobileImageSrc: str | None = Field(
         default=None,
-        min_length=1,
         max_length=1024,
     )
 
+    @field_validator("mobileImageSrc", mode="before")
+    @classmethod
+    def normalize_mobile_image(cls, value: str | None) -> str | None:
+        return None if isinstance(value, str) and not value.strip() else value
+
     # Accessible image description
     imageAlt: str = Field(
-        min_length=1,
+        default="",
         max_length=250,
     )
+
+    @field_validator("imageAlt", mode="before")
+    @classmethod
+    def normalize_image_alt(cls, value: object) -> object:
+        return "" if value is None else value
 
     # External consultation URL
     consultationUrl: str | None = Field(

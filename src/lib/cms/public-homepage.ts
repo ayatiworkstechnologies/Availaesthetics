@@ -1,6 +1,7 @@
 
 import "server-only";
 import { io } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 
 import type {
   HomepageHeroContent,
@@ -149,12 +150,13 @@ function isValidHero(
     "heading",
     "description",
     "imageSrc",
-    "imageAlt",
     "consultationLabel",
     "eligibilityText",
   ];
 
   return (
+    typeof value.imageAlt === "string" &&
+    value.imageAlt.length <= 250 &&
     requiredFields.every(
       (field) =>
         typeof value[field] === "string" &&
@@ -188,6 +190,7 @@ function isValidImageCard(
     typeof value.title === "string" &&
     value.title.trim().length > 0 &&
     typeof value.imageAlt === "string" &&
+    value.imageAlt.length <= 250 &&
     (
       value.imageSrc === null ||
       typeof value.imageSrc === "string"
@@ -217,10 +220,6 @@ function isValidCardsArray(
     }
 
     if (ids.has(item.id)) {
-      return false;
-    }
-
-    if (item.imageSrc && !item.imageAlt.trim()) {
       return false;
     }
 
@@ -441,19 +440,6 @@ function isValidWhyAvail(
     !Array.isArray(value.features) ||
     value.features.length < 1 ||
     value.features.length > 5
-  ) {
-    return false;
-  }
-
-  if (
-    (
-      value.imageSrc !== null &&
-      !value.imageAlt.trim()
-    ) ||
-    (
-      value.logoSrc !== null &&
-      !value.logoAlt.trim()
-    )
   ) {
     return false;
   }
@@ -763,155 +749,70 @@ async function fetchPublishedContent(
 // GET COMPLETE PUBLISHED HOMEPAGE DATA
 // =====================================
 
-export async function getPublicHomepageData():
-  Promise<PublicHomepageData> {
-  const [
-    heroData,
-    categoriesData,
-    signatureData,
-    testimonialsData,
-    whyAvailData,
-    locationsData,
-    faqData,
-  ] = await Promise.all([
-    fetchPublishedContent(
-      "/api/v1/public/homepage/hero"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/categories"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/signature"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/testimonials"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/why-avail"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/locations"
-    ),
-    fetchPublishedContent(
-      "/api/v1/public/homepage/faq"
-    ),
-  ]);
+// Normalize only optional fields. Leave invalid types intact for validation.
+function withOptionalFields(
+  value: unknown,
+  textFields: string[],
+  nullableFields: string[],
+): unknown {
+  if (!isRecord(value)) return value;
 
-  // ---------------------------------
-  // NORMALIZE LEGACY SECTION HEADINGS
-  // ---------------------------------
-
-  const normalizedCategoriesData =
-    withLegacyHeading(
-      categoriesData,
-      "Explore by Category"
-    );
-
-  const normalizedSignatureData =
-    withLegacyHeading(
-      signatureData,
-      "Signature Aesthetics"
-    );
-
-  // ---------------------------------
-  // VALIDATE HERO
-  // ---------------------------------
-
-  if (
-    heroData !== null &&
-    !isValidHero(heroData)
-  ) {
-    throw new Error(
-      "Invalid published Hero content"
-    );
+  const normalized = { ...value };
+  for (const field of textFields) {
+    normalized[field] = value[field] ?? "";
   }
-
-  // ---------------------------------
-  // VALIDATE CATEGORIES
-  // ---------------------------------
-
-  if (
-    normalizedCategoriesData !== null &&
-    !isValidCategories(
-      normalizedCategoriesData
-    )
-  ) {
-    throw new Error(
-      "Invalid published Categories content"
-    );
+  for (const field of nullableFields) {
+    const entry = value[field];
+    normalized[field] = entry == null || (typeof entry === "string" && !entry.trim())
+      ? null
+      : entry;
   }
+  return normalized;
+}
 
-  // ---------------------------------
-  // VALIDATE SIGNATURE
-  // ---------------------------------
-
-  if (
-    normalizedSignatureData !== null &&
-    !isValidSignature(
-      normalizedSignatureData
-    )
-  ) {
-    throw new Error(
-      "Invalid published Signature content"
-    );
-  }
-
-  // ---------------------------------
-  // VALIDATE TESTIMONIALS
-  // ---------------------------------
-
-  if (
-    testimonialsData !== null &&
-    !isValidTestimonials(
-      testimonialsData
-    )
-  ) {
-    throw new Error(
-      "Invalid published Testimonials content"
-    );
-  }
-
-  // ---------------------------------
-  // VALIDATE WHY AVAIL
-  // ---------------------------------
-
-  if (
-    whyAvailData !== null &&
-    !isValidWhyAvail(
-      whyAvailData
-    )
-  ) {
-    throw new Error(
-      "Invalid published Why Avail content"
-    );
-  }
-
-  // ---------------------------------
-  // VALIDATE FAQ
-  // ---------------------------------
-
-  if (
-    faqData !== null &&
-    !isValidFaqContent(faqData)
-  ) {
-    throw new Error(
-      "Invalid published Homepage FAQ content"
-    );
-  }
-
-  // ---------------------------------
-  // RETURN ALL HOMEPAGE CMS SECTIONS
-  // ---------------------------------
+function normalizeCards(section: unknown): unknown {
+  if (!isRecord(section) || !Array.isArray(section.cards)) return section;
 
   return {
-    hero: heroData,
-    categories: normalizedCategoriesData,
-    signature: normalizedSignatureData,
-    testimonials: testimonialsData,
-    whyAvail: whyAvailData,
-    locations: normalizePublishedLocations(
-      locationsData
-    ),
-    faq: faqData,
+    ...section,
+    cards: section.cards.map(card => withOptionalFields(card, ["imageAlt"], ["imageSrc", "href"])),
   };
+}
+
+function validateSection<T>(value: unknown, validate: (value: unknown) => value is T): T {
+  if (validate(value)) return value;
+  throw new Error("Published content failed validation");
+}
+
+async function loadSection<T>(section: string, parse: (value: unknown) => T): Promise<T | null> {
+  try {
+    const value = await fetchPublishedContent(`/api/v1/public/homepage/${section}`);
+    return value === null ? null : parse(value);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(`[Homepage CMS] Published section unavailable (${section})`, error);
+    return null;
+  }
+}
+
+export async function getPublicHomepageData(): Promise<PublicHomepageData> {
+  const [hero, categories, signature, testimonials, whyAvail, locations, faq] = await Promise.all([
+    loadSection("hero", value => validateSection(
+      withOptionalFields(value, ["imageAlt"], ["mobileImageSrc", "consultationUrl"]), isValidHero,
+    )),
+    loadSection("categories", value => validateSection(
+      normalizeCards(withOptionalFields(withLegacyHeading(value, "Explore by Category"), [], ["allTreatmentsHref"])), isValidCategories,
+    )),
+    loadSection("signature", value => validateSection(
+      normalizeCards(withLegacyHeading(value, "Signature Aesthetics")), isValidSignature,
+    )),
+    loadSection("testimonials", value => validateSection(value, isValidTestimonials)),
+    loadSection("why-avail", value => validateSection(
+      withOptionalFields(value, ["imageAlt", "logoAlt"], ["imageSrc", "logoSrc"]), isValidWhyAvail,
+    )),
+    loadSection("locations", normalizePublishedLocations),
+    loadSection("faq", value => validateSection(value, isValidFaqContent)),
+  ]);
+
+  return { hero, categories, signature, testimonials, whyAvail, locations, faq };
 }

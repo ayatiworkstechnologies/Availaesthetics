@@ -115,6 +115,11 @@ class HomepageSignatureCard(BaseModel):
             "Treatment link",
         )
 
+    @field_validator("imageAlt", mode="before")
+    @classmethod
+    def normalize_image_alt(cls, value: object) -> object:
+        return "" if value is None else value
+
 
 
 # =====================================

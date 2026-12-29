@@ -283,6 +283,11 @@ class HomepageWhyAvailContent(BaseModel):
     # AND UNIQUE FEATURE IDS
     # ---------------------------------
 
+    @field_validator("imageAlt", "logoAlt", mode="before")
+    @classmethod
+    def normalize_image_alt(cls, value: object) -> object:
+        return "" if value is None else value
+
     @model_validator(mode="after")
     def validate_section_content(self):
 
